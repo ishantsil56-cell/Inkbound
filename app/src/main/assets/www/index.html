@@ -13,16 +13,20 @@
   <div class="cover-tint"></div>
   <div class="cover-light"></div>
   <div class="cover-inner">
+    <div id="cover-streak" class="cover-streak" hidden></div>
+    <button id="cover-anniversary" class="cover-anniversary" hidden></button>
     <div id="cover-crest" class="cover-crest-wrap"></div>
     <h1 id="cover-title" class="cover-title name-script">Inkbound</h1>
-    <div class="cover-rule"><span></span><i>✦</i><span></span></div>
+    <div class="cover-rule"><span></span><i>◆</i><span></span></div>
     <p class="cover-sub">A PERSONAL JOURNAL</p>
     <p id="cover-motto" class="cover-motto"></p>
-    <img class="cover-sprig" src="img/sprig.webp" alt="">
+    <div class="cover-rule small"><span></span><i>◆</i><span></span></div>
     <blockquote id="cover-quote" class="cover-quote"></blockquote>
-    <button id="cover-anniversary" class="cover-anniversary" hidden></button>
+    <p class="cover-quote-label">QUOTE OF THE DAY</p>
+    <img class="cover-sprig" src="img/sprig.webp" alt="">
     <p class="cover-est">EST. MMXXVI</p>
-    <button id="btn-open" class="btn-open">Open Diary <span>→</span></button>
+    <button id="btn-open" class="btn-open">Open Inkbound <span>→</span></button>
+    <p class="cover-tap">or tap anywhere on the leather</p>
     <p class="cover-foot">PRIVATE • PERSONAL • ALWAYS</p>
   </div>
 </section>
@@ -30,7 +34,7 @@
 <!-- ================= MAIN ================= -->
 <section id="screen-main" class="screen main">
   <header class="topbar">
-    <img class="top-crest" src="img/crest-small.webp" alt="">
+    <img id="top-crest" class="top-crest" src="img/crest-small.webp" alt="">
     <div class="top-title">Inkbound</div>
     <button id="btn-read" class="icon-btn" aria-label="Read like a book" title="Read like a book">
       <svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-4.5-2-8-2v14c3.5 0 6 .4 8 2 2-1.6 4.5-2 8-2V4c-3.5 0-6 .4-8 2Z"/><path d="M12 6v14"/></svg>
@@ -74,7 +78,7 @@
     <div id="page-reflect" class="page">
       <h2 class="page-heading">Reflect</h2>
       <div class="stats">
-        <div class="stat"><div class="stat-num" id="stat-streak">0</div><div class="stat-label">🔥 day streak</div></div>
+        <div class="stat"><div class="stat-num" id="stat-streak">0</div><div class="stat-label">day streak</div></div>
         <div class="stat"><div class="stat-num" id="stat-pages">0</div><div class="stat-label">pages written</div></div>
         <div class="stat"><div class="stat-num" id="stat-words">0</div><div class="stat-label">words inked</div></div>
       </div>
@@ -97,9 +101,9 @@
     <!-- EXPEDITION -->
     <div id="page-expedition" class="page">
       <h2 class="page-heading">Expedition</h2>
-      <div class="segmented wide" role="tablist" aria-label="Expedition view">
-        <button id="exp-plans-tab" class="seg active">Plans</button>
-        <button id="exp-map-tab" class="seg">World Map</button>
+      <div class="segmented wide exp-segmented" role="tablist" aria-label="Expedition view">
+        <button id="exp-plans-tab" class="seg active"><span data-icon="compass"></span>Plans</button>
+        <button id="exp-map-tab" class="seg"><span data-icon="globe"></span>World map · <span id="map-count">0/0</span></button>
       </div>
 
       <div id="exp-plans">
@@ -108,16 +112,35 @@
       </div>
 
       <div id="exp-map" hidden>
+        <div class="map-counts">
+          <span class="map-count"><span class="count-medallion visited" data-icon="star"></span>Visited · <b id="count-visited">0</b></span>
+          <span class="map-count"><span class="count-medallion want" data-icon="flag"></span>Want to go · <b id="count-want">0</b></span>
+        </div>
         <div id="map-box" class="map-box">
-          <div id="map" class="map"></div>
+          <div id="map" class="map" aria-label="World map. Drag with one finger to move, pinch to zoom."></div>
+          <div class="map-legend-pill" aria-hidden="true">
+            <span class="legend-item"><span class="pin-glyph visited" data-icon="star"></span>Visited</span>
+            <span class="legend-item"><span class="pin-glyph want" data-icon="flag"></span>Want to go</span>
+          </div>
+          <div class="map-side-btns">
+            <button id="map-reset" class="map-round-btn" type="button" aria-label="Reset map view" title="Reset view">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="needle-n" d="M12 3.5 14.6 12 12 10.6 9.4 12Z"/><path class="needle-s" d="M12 20.5 9.4 12 12 13.4 14.6 12Z"/></svg>
+            </button>
+            <button id="map-touch-toggle" class="map-round-btn touch-on" type="button" aria-pressed="true" aria-label="Map touch move on. Tap to lock the map and scroll the page instead." title="Map touch: on — drag to move">
+              <span data-icon="unlock"></span>
+            </button>
+          </div>
+          <button id="map-info" class="map-round-btn map-info-btn" type="button" aria-label="Map data credits" title="Map data credits">i</button>
+          <div id="map-attribution" class="map-attribution" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></div>
           <div id="map-fallback" class="map-fallback" hidden></div>
         </div>
-        <div class="map-legend">
-          <span><span class="pin-glyph visited">★</span> Visited (<span id="count-visited">0</span>)</span>
-          <span><span class="pin-glyph want">⚑</span> Want to go (<span id="count-want">0</span>)</span>
+        <p class="map-caption">Pinch to zoom, drag to wander. Tap a pin for its story — every pin sits at its exact coordinates. The map drawing needs internet; your pins are kept in the diary either way.</p>
+        <div class="pin-kind-row">
+          <button id="btn-pin-visited" class="pin-kind-btn primary" type="button"><span data-icon="star"></span>Pin visited</button>
+          <button id="btn-pin-want" class="pin-kind-btn" type="button"><span data-icon="flag"></span>Pin want-to-go</button>
         </div>
 
-        <div class="card-block">
+        <div class="card-block" id="add-pin-card">
           <div class="card-block-title">Add a pin</div>
           <div class="searchbar slim">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
@@ -126,8 +149,8 @@
           </div>
           <div id="place-results"></div>
           <div class="btn-row">
-            <button id="btn-pin-here" class="btn-ghost">📍 Current location</button>
-            <button id="btn-pin-manual" class="btn-ghost">✎ Coordinates</button>
+            <button id="btn-pin-here" class="btn-ghost icon-label"><span data-icon="pin"></span>Current location</button>
+            <button id="btn-pin-manual" class="btn-ghost icon-label"><span data-icon="pencil"></span>Coordinates</button>
           </div>
           <div id="manual-coords" hidden>
             <div class="field-row">
@@ -154,7 +177,7 @@
       <h3 class="section-heading">Appearance</h3>
       <div class="setting-row">
         <div>
-          <div class="setting-name">🕯️ Candlelight mode</div>
+          <div class="setting-name icon-label"><span data-icon="candle"></span>Candlelight mode</div>
           <div class="setting-desc">Black pages, pale gold ink</div>
         </div>
         <button id="toggle-dark" class="switch" role="switch" aria-checked="false"><span></span></button>
@@ -174,24 +197,24 @@
       <div class="card-block">
         <div class="card-block-title">Name style</div>
         <div class="segmented wide" id="name-style-seg">
-          <button class="seg" data-namestyle="script">Script</button>
-          <button class="seg" data-namestyle="serif">Serif</button>
-          <button class="seg" data-namestyle="hand">Hand</button>
+          <button class="seg name-script" data-namestyle="script">Script</button>
+          <button class="seg name-serif" data-namestyle="serif">Serif</button>
+          <button class="seg name-hand" data-namestyle="hand">Hand</button>
         </div>
         <div class="card-block-title" style="margin-top:16px">Crest</div>
         <div class="segmented wide" id="crest-seg">
-          <button class="seg" data-crest="moon">🌙 Moon</button>
-          <button class="seg" data-crest="phoenix">🐦‍🔥 Phoenix</button>
-          <button class="seg" data-crest="owl">🦉 Owl</button>
+          <button class="seg crest-seg-btn" data-crest="moon"><img class="crest-pick-img" src="img/crest-small.webp" alt="">Moon</button>
+          <button class="seg crest-seg-btn" data-crest="phoenix"><img class="crest-pick-img wide" src="img/crest-phoenix.webp" alt="">Phoenix</button>
+          <button class="seg crest-seg-btn" data-crest="owl"><img class="crest-pick-img wide" src="img/crest-owl.webp" alt="">Owl</button>
         </div>
         <div class="card-block-title" style="margin-top:16px">Motto</div>
-        <input id="motto-input" class="text-input" type="text" maxlength="90" placeholder="A line for your cover…" autocomplete="off">
+        <textarea id="motto-input" class="text-input motto-input" rows="2" maxlength="90" placeholder="A line for your cover…" autocomplete="off"></textarea>
       </div>
 
       <h3 class="section-heading">Reminder</h3>
       <div class="setting-row">
         <div>
-          <div class="setting-name">🦉 Daily reminder</div>
+          <div class="setting-name icon-label"><span data-icon="owl"></span>Daily reminder</div>
           <div class="setting-desc">A gentle nudge to write</div>
         </div>
         <button id="toggle-reminder" class="switch" role="switch" aria-checked="false"><span></span></button>
@@ -254,7 +277,7 @@
   <header class="editor-top">
     <button id="btn-back" class="icon-btn" aria-label="Back">‹</button>
     <div id="save-state" class="save-state"></div>
-    <button id="btn-lock" class="icon-btn" aria-label="Seal this page with a password">🔓</button>
+    <button id="btn-lock" class="icon-btn" aria-label="Seal this page with a password"></button>
     <button id="btn-bookmark" class="icon-btn" aria-label="Bookmark">
       <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>
     </button>
@@ -264,7 +287,7 @@
     <div id="editor-date" class="editor-date"></div>
     <div class="cover-rule small"><span></span><i>✦</i><span></span></div>
     <div class="editor-meta">
-      <span class="meta-pin">📍</span>
+      <span class="meta-pin" data-icon="pin"></span>
       <input id="editor-location" type="text" placeholder="Where are you writing from?" autocomplete="off">
       <button id="btn-editor-locate" class="btn-mini" type="button">Use mine</button>
     </div>
@@ -279,7 +302,7 @@
     <button id="btn-seal" class="btn-seal"><img src="img/seal.webp" alt="Seal entry"></button>
     <div class="seal-label">SEAL ENTRY</div>
     <div class="seal-sub">Saved to your diary</div>
-    <button id="btn-burn" class="btn-burn">🔥 Burn page</button>
+    <button id="btn-burn" class="btn-burn icon-label"><span data-icon="flame"></span>Burn page</button>
   </div>
   <div id="editor-bar" class="editor-bar">
     <div id="mood-picker" class="mood-picker"></div>
@@ -296,7 +319,7 @@
   <header class="editor-top">
     <button id="btn-plan-back" class="icon-btn" aria-label="Back">‹</button>
     <div class="save-state">Expedition plan</div>
-    <button id="btn-plan-delete" class="icon-btn" aria-label="Delete plan">🗑</button>
+    <button id="btn-plan-delete" class="icon-btn" aria-label="Delete plan"><span data-icon="trash"></span></button>
   </header>
   <div class="editor-body plan-body">
     <input id="plan-title" class="plan-title-input" type="text" placeholder="Name the expedition…" autocomplete="off">
@@ -306,10 +329,10 @@
     <input id="plan-window" class="text-input" type="text" placeholder="e.g. After JEE, May 2027" autocomplete="off">
     <label class="field-label">Status</label>
     <select id="plan-status" class="text-input">
-      <option value="dreaming">🌙 Dreaming</option>
-      <option value="planning">🗺️ Planning</option>
-      <option value="ready">🎒 Ready</option>
-      <option value="done">🏁 Done</option>
+      <option value="dreaming">Dreaming</option>
+      <option value="planning">Planning</option>
+      <option value="ready">Ready</option>
+      <option value="done">Done</option>
     </select>
     <label class="field-label">Linked tag</label>
     <input id="plan-tag" class="text-input" type="text" placeholder="e.g. askot" autocomplete="off" autocapitalize="none">
@@ -323,7 +346,7 @@
     </div>
     <label class="field-label">Photos</label>
     <div id="plan-photos" class="photo-grid"></div>
-    <label class="btn-ghost file-btn" for="plan-photo-input">📷 Add photos</label>
+    <label class="btn-ghost file-btn icon-label" for="plan-photo-input"><span data-icon="camera"></span>Add photos</label>
     <input id="plan-photo-input" type="file" accept="image/*" multiple hidden>
     <button id="btn-plan-save" class="btn-wide" style="margin-top:22px">Save plan</button>
   </div>
@@ -332,7 +355,7 @@
 <!-- ================= READING MODE ================= -->
 <section id="screen-reading" class="screen reading">
   <header class="editor-top reading-top">
-    <button id="btn-read-exit" class="icon-btn" aria-label="Leave reading mode">✕</button>
+    <button id="btn-read-exit" class="icon-btn" aria-label="Leave reading mode"><span data-icon="x"></span></button>
     <div id="read-counter" class="save-state"></div>
     <span class="icon-btn ghost"></span>
   </header>

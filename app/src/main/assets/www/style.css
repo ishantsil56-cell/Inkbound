@@ -622,3 +622,294 @@ body.dark .modal-link{color:var(--gold-soft)}
   .print-end{text-align:center;padding-top:160px;page-break-before:always;color:#6d4c36}
   .print-end .p-fin{font-family:'Great Vibes',cursive;font-size:40px;color:#5c1018}
 }
+
+/* ================= drawn icons, no emoji ================= */
+.ic{width:22px;height:22px;flex:none;vertical-align:-4px}
+.ic .fill{fill:currentColor;stroke:none}
+.ic-sm{width:16px;height:16px;vertical-align:-2px}
+.ic-xs{width:14px;height:14px;vertical-align:-2px}
+.ic-lg{width:26px;height:26px;vertical-align:-4px}
+.ic-xl{width:44px;height:44px}
+.icon-label{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.icon-label .ic{width:20px;height:20px}
+.setting-name.icon-label{justify-content:flex-start}
+.btn-burn.icon-label{display:flex;margin-left:auto;margin-right:auto}
+[data-icon]{display:inline-flex;align-items:center}
+.mood-stamp .ic{width:23px;height:23px}
+.mood-pick .ic{width:22px;height:22px;color:var(--ink-soft)}
+.mood-pick.selected .ic{color:var(--accent)}
+body.dark .mood-pick.selected .ic{color:var(--gold-soft)}
+.chip-mood{padding:7px 11px;display:inline-flex;align-items:center}
+.chip-mood .ic{width:18px;height:18px}
+.mood-bar-glyph{display:flex;align-items:center;justify-content:center;color:var(--accent)}
+body.dark .mood-bar-glyph{color:var(--gold-soft)}
+.mood-bar-glyph .ic{width:21px;height:21px}
+.mood-inline{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+.bookmark-ic{color:var(--accent)}
+body.dark .bookmark-ic{color:var(--gold-soft)}
+.entry-location{display:flex;align-items:center;gap:4px}
+.plan-card-meta{display:flex;align-items:center;gap:4px}
+.cal-stamp{display:flex;align-items:center;justify-content:center;color:var(--accent)}
+body.dark .cal-stamp{color:var(--gold-soft)}
+.cal-day-cell.selected .cal-stamp{color:var(--stamp-ink)}
+.review-flame{display:flex;align-items:center;justify-content:center;gap:6px}
+.review-flame .ic{color:#b45a1b}
+.bin-flame{color:#b45a1b;display:flex}
+.meta-pin{color:var(--ink-soft)}
+#btn-lock .ic{width:22px;height:22px}
+.icon-btn [data-icon] .ic{width:22px;height:22px}
+
+/* house tiles: gold monogram, no emoji animals */
+.theme-tile .tile-mono{
+  display:flex;align-items:center;justify-content:center;
+  width:42px;height:42px;margin:0 auto 7px;border-radius:50%;
+  border:1.5px solid rgba(227,201,143,.85);
+  box-shadow:inset 0 0 0 3px rgba(0,0,0,.22),inset 0 0 0 4px rgba(227,201,143,.45);
+  font-family:'Cormorant Garamond',serif;font-weight:600;font-size:21px;color:var(--gold-soft);
+}
+
+/* crest picker: real artwork */
+.crest-seg-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.crest-pick-img{width:26px;height:26px;object-fit:contain}
+.crest-pick-img.wide{width:34px}
+body:not(.dark) .crest-pick-img{filter:brightness(.55) sepia(.6) saturate(2.2) hue-rotate(-12deg)}
+.seg.active .crest-pick-img{filter:none}
+.profile-crest{width:150px;height:auto;max-height:110px;object-fit:contain}
+
+/* name styles visibly distinct on cover + picker */
+.cover-title.name-serif{font-size:clamp(42px,12vw,60px);letter-spacing:.06em;text-transform:uppercase}
+.cover-title.name-hand{font-size:clamp(62px,17vw,88px);line-height:1.05}
+.segmented .seg.name-script{font-size:21px}
+.segmented .seg.name-hand{font-size:22px}
+.segmented .seg.name-serif{letter-spacing:.08em;text-transform:uppercase;font-size:14px}
+
+/* profile clipping fixes */
+.setting-row{line-height:1.35}
+.setting-name{line-height:1.35;padding-top:1px}
+.motto-input{resize:none;line-height:1.45;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:18px}
+.card-block{overflow:hidden}
+.page{padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+
+/* ================= world map: parchment treatment ================= */
+.map-box{background:#e3d3ab}
+.map{background:#e3d3ab}
+.leaflet-container{background:#e3d3ab;font-family:'EB Garamond',Georgia,serif}
+.leaflet-tile-pane{
+  filter:sepia(.62) saturate(.72) hue-rotate(-10deg) contrast(.96) brightness(1.03);
+}
+body.dark .leaflet-tile-pane{filter:sepia(.5) saturate(.6) hue-rotate(-8deg) brightness(.72) contrast(1.02)}
+.leaflet-bar{border:1px solid var(--line)!important;border-radius:10px!important;overflow:hidden;box-shadow:0 2px 8px rgba(74,44,20,.25)!important}
+.leaflet-bar a{
+  background:var(--card)!important;color:var(--ink)!important;
+  border-bottom:1px solid var(--line)!important;
+  font-family:'Cormorant Garamond',serif!important;font-weight:600;
+  width:34px!important;height:34px!important;line-height:34px!important;
+}
+.leaflet-bar a:last-child{border-bottom:none!important}
+.leaflet-control-attribution{
+  background:rgba(247,236,212,.88)!important;color:#6d4c36!important;
+  font-size:10.5px!important;padding:2px 7px!important;
+}
+.leaflet-control-attribution a{color:#6d4c36!important}
+.map-pin .ic{width:19px;height:19px}
+.map-pin.visited{color:#b8860b}
+.map-pin.want{color:#6d4c36}
+.map-legend .legend-item{display:inline-flex;align-items:center;gap:6px}
+.pin-glyph{display:inline-flex;align-items:center}
+.pin-glyph .ic{width:19px;height:19px}
+.pin-item .pin-glyph .ic{width:24px;height:24px}
+.map-fallback .big{color:var(--ink-soft)}
+
+/* house leather: the cover leather itself takes the house colour,
+   matching the Muse diary (not old red leather under every theme) */
+:root{--leather-filter:none}
+body[data-theme="slytherin"]{--leather-filter:hue-rotate(108deg) saturate(.82) brightness(.92);--cover-tint:rgba(10,40,24,.22)}
+body[data-theme="ravenclaw"]{--leather-filter:hue-rotate(228deg) saturate(.92) brightness(.94);--cover-tint:rgba(10,18,54,.22)}
+body[data-theme="hufflepuff"]{--leather-filter:hue-rotate(34deg) saturate(1.12) brightness(1.04);--cover-tint:rgba(80,52,6,.18)}
+.cover{background:#2a0a0e}
+.cover::before{
+  content:'';position:absolute;inset:0;
+  background:url('img/leather.webp') center/cover;
+  filter:var(--leather-filter);
+}
+.cover-inner{z-index:2}
+.cover-tint{z-index:1}
+.cover-light{z-index:1}
+
+/* ================= COVER : exact screenshot match =================
+   Deep fine-grain house leather edge-to-edge, gold crest, script title,
+   diamond dividers, motto, quote of the day, sprig, pill button. */
+:root{--leather-img:url('img/leather-gryffindor.webp')}
+body[data-theme="slytherin"]{--leather-img:url('img/leather-slytherin.webp')}
+body[data-theme="ravenclaw"]{--leather-img:url('img/leather-ravenclaw.webp')}
+body[data-theme="hufflepuff"]{--leather-img:url('img/leather-hufflepuff.webp')}
+.cover{background:#141021}
+.cover::before{
+  background-image:var(--leather-img);
+  background-position:center;background-size:cover;background-repeat:no-repeat;
+  filter:none;
+}
+.cover-tint{background:none;mix-blend-mode:normal}
+.cover-light{
+  inset:0;
+  background:
+    radial-gradient(ellipse 90% 46% at 50% 26%,rgba(190,200,255,.10),transparent 62%),
+    radial-gradient(ellipse 120% 90% at 50% 42%,transparent 55%,rgba(5,4,14,.42) 100%);
+  animation:none;
+}
+.cover-inner{
+  justify-content:flex-start;
+  padding:calc(18px + env(safe-area-inset-top)) 26px calc(20px + env(safe-area-inset-bottom));
+  color:#e6d3a3;
+}
+.cover-streak{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1px solid rgba(201,163,92,.75);border-radius:999px;
+  padding:8px 20px;font-size:16.5px;color:#e9d9ae;
+  background:rgba(10,8,24,.34);margin:2px 0 14px;
+}
+.cover-streak .ic{width:18px;height:18px;color:#e8a34c}
+.cover-streak[hidden]{display:none}
+.cover-anniversary{margin:0 0 12px}
+.cover-crest{width:min(47vw,205px)}
+body[data-crest="owl"] .cover-crest{width:min(46vw,200px)}
+.cover-title{
+  font-size:clamp(54px,15.5vw,72px);line-height:1.08;margin:14px 0 2px;color:#ecd9ac;
+  text-shadow:0 2px 16px rgba(0,0,0,.5);
+}
+.cover-title.name-serif{font-size:clamp(38px,11vw,54px)}
+.cover-title.name-hand{font-size:clamp(58px,16vw,80px)}
+.cover-rule{width:min(58vw,250px);margin:12px auto 0;color:#c9a35c}
+.cover-rule i{font-size:9px}
+.cover-rule.small{width:min(34vw,150px);margin-top:14px}
+.cover-sub{font-size:13.5px;letter-spacing:.38em;text-indent:.38em;margin-top:16px;color:#dcc491}
+.cover-motto{font-size:19px;margin-top:12px;color:#e2cd97}
+.cover-quote{font-size:19.5px;line-height:1.42;margin-top:16px;max-width:350px;color:#e8d6a8}
+.cover-quote-label{letter-spacing:.34em;text-indent:.34em;font-size:11px;color:#cbb27c;margin:12px 0 0}
+.cover-sprig{width:74px;margin:16px 0 0;opacity:.95}
+.cover-est{margin:14px 0 0;color:#d9be85}
+.btn-open{
+  margin-top:26px;width:min(72vw,300px);padding:15px 20px;
+  border:1px solid rgba(201,163,92,.85);color:#ecd9ac;font-size:20px;
+  background:rgba(8,6,20,.22);
+}
+.cover-tap{
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16px;
+  color:#cdb27e;margin:16px 0 0;
+}
+.cover-foot{margin-top:14px;color:#d9be85;opacity:.85}
+@media (max-height:720px){
+  .cover-crest{width:min(38vw,160px)}
+  .cover-title{font-size:clamp(46px,13vw,60px);margin-top:8px}
+  .cover-quote{font-size:17.5px;margin-top:10px}
+  .cover-sprig{width:58px;margin-top:10px}
+  .btn-open{margin-top:16px;padding:12px 18px}
+  .cover-streak{margin-bottom:8px}
+}
+
+/* ================= world map: screenshot match + touch =================
+   Soft pastel map card, legend pill, white zoom pill, compass/touch
+   round buttons, counts medallions, pin-kind buttons clear of nav. */
+.exp-segmented .seg{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:'Cormorant Garamond',serif;font-size:18px;padding:10px 12px}
+.exp-segmented .seg .ic{width:20px;height:20px}
+.map-counts{display:flex;justify-content:center;gap:30px;margin:2px 0 14px;font-size:17.5px;color:var(--ink)}
+.map-count{display:inline-flex;align-items:center;gap:9px}
+.map-count b{font-weight:600}
+.count-medallion{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.count-medallion .ic{width:18px;height:18px}
+.count-medallion.visited{background:radial-gradient(circle at 35% 30%,#d9b878,#a97f3d 75%);color:#fff8e7;box-shadow:inset 0 0 0 2px rgba(255,248,231,.55),0 2px 7px rgba(74,44,20,.35)}
+.count-medallion.want{background:rgba(247,236,212,.7);border:2px solid var(--accent);color:var(--accent)}
+body.dark .count-medallion.want{background:rgba(23,17,11,.7);border-color:var(--gold-soft);color:var(--gold-soft)}
+#exp-map{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.map-box{
+  height:min(56vh,520px);min-height:340px;border-radius:24px;
+  border:1px solid rgba(160,125,70,.45);background:#a8d3e6;
+  box-shadow:0 6px 20px rgba(74,44,20,.16);margin-bottom:14px;
+  overscroll-behavior:contain;
+}
+.map,.leaflet-container{
+  background:#a8d3e6;
+  touch-action:none;               /* finger drags pan the map, not the page */
+  overscroll-behavior:contain;
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;
+}
+.map-box.touch-off .map,.map-box.touch-off .leaflet-container{touch-action:pan-y}
+.leaflet-tile-pane{filter:saturate(.92) brightness(1.03) contrast(.98)}
+body.dark .leaflet-tile-pane{filter:saturate(.75) brightness(.68) contrast(1.02)}
+.map-legend-pill{
+  position:absolute;top:14px;left:14px;z-index:800;pointer-events:none;
+  display:flex;gap:16px;align-items:center;
+  background:rgba(250,243,224,.94);border:1px solid rgba(216,196,154,.8);
+  border-radius:999px;padding:8px 16px;font-size:15.5px;color:#4a3421;
+  box-shadow:0 2px 9px rgba(74,44,20,.18);
+}
+.map-legend-pill .legend-item{display:inline-flex;align-items:center;gap:6px}
+.map-legend-pill .pin-glyph.visited{color:#a97f3d}
+.map-legend-pill .pin-glyph.want{color:#22356e}
+.map-legend-pill .pin-glyph .ic{width:17px;height:17px}
+.map-box .leaflet-top.leaflet-right{top:12px;right:12px}
+.map-box .leaflet-bar{
+  border:none!important;border-radius:999px!important;overflow:hidden;
+  box-shadow:0 3px 12px rgba(30,45,70,.28)!important;
+}
+.map-box .leaflet-bar a{
+  background:#fff!important;color:#222!important;border:none!important;
+  width:44px!important;height:44px!important;line-height:44px!important;
+  font-family:'EB Garamond',Georgia,serif!important;font-size:24px!important;font-weight:400;
+}
+.map-box .leaflet-bar a:first-child{border-bottom:1px solid #e4e0d4!important}
+.map-box .leaflet-bar a.leaflet-disabled{color:#c9c9c9!important;background:#fff!important}
+.map-side-btns{position:absolute;top:116px;right:12px;z-index:900;display:flex;flex-direction:column;gap:12px}
+.map-round-btn{
+  width:44px;height:44px;border-radius:50%;background:#fff;color:#333;
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  box-shadow:0 3px 12px rgba(30,45,70,.28);padding:0;
+}
+.map-round-btn svg{width:24px;height:24px}
+.map-round-btn .needle-n{fill:#c0392b;stroke:none}
+.map-round-btn .needle-s{fill:#2b2b2b;stroke:none}
+#map-touch-toggle{color:#8a8a8a}
+#map-touch-toggle.touch-on{background:var(--accent);color:#f3e2bb}
+body.dark #map-touch-toggle.touch-on{background:var(--gold);color:#241a0e}
+#map-touch-toggle .ic{width:21px;height:21px}
+.map-info-btn{
+  position:absolute;right:14px;bottom:14px;z-index:900;
+  width:36px;height:36px;font-family:'Cormorant Garamond',serif;
+  font-weight:700;font-style:italic;font-size:19px;color:#222;
+}
+.map-attribution{
+  position:absolute;right:58px;bottom:18px;z-index:900;max-width:70%;
+  background:rgba(255,255,255,.92);border-radius:8px;padding:4px 9px;
+  font-size:11px;color:#555;box-shadow:0 2px 8px rgba(30,45,70,.2);
+}
+.map-attribution a{color:#3366aa}
+.map-caption{
+  text-align:center;font-style:italic;color:var(--ink-soft);
+  font-size:16px;line-height:1.5;margin:0 6px 16px;
+}
+.pin-kind-row{display:flex;gap:12px;margin:0 0 18px}
+.pin-kind-btn{
+  flex:1;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:15px 10px;border-radius:16px;font-size:18px;
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;
+  border:1.5px solid var(--line);background:transparent;color:var(--accent);
+}
+body.dark .pin-kind-btn{color:var(--gold-soft)}
+.pin-kind-btn .ic{width:19px;height:19px}
+.pin-kind-btn.primary{background:var(--accent);border-color:var(--accent);color:#f3e2bb;box-shadow:0 4px 12px rgba(0,0,0,.24)}
+.map-pin-wrap{background:none;border:none}
+.map-pin{
+  width:46px;height:46px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+}
+.map-pin .ic{width:22px;height:22px}
+.map-pin.visited{
+  background:radial-gradient(circle at 35% 30%,#dcbc7e,#a97f3d 78%);color:#fff8e7;
+  border:2px solid rgba(255,248,231,.9);
+  box-shadow:inset 0 0 0 2px rgba(122,84,16,.45),0 4px 12px rgba(74,44,20,.45);
+}
+.map-pin.want{
+  background:rgba(250,243,224,.95);color:#22356e;
+  border:2px solid #22356e;box-shadow:0 4px 12px rgba(30,45,70,.35);
+}

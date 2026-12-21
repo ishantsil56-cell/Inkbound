@@ -19,7 +19,48 @@ var CHAPTER_WORDS = ['One','Two','Three','Four','Five','Six','Seven','Eight','Ni
   'Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty'];
 var MAX_PHOTOS = 12;
 var BIN_DAYS = 30;
-var STATUSES = { dreaming: '🌙 Dreaming', planning: '🗺️ Planning', ready: '🎒 Ready', done: '🏁 Done' };
+var STATUSES = { dreaming: 'Dreaming', planning: 'Planning', ready: 'Ready', done: 'Done' };
+/* Drawn line icons (no emoji anywhere in the UI).
+   Mood values stay as their historic glyph keys in stored data;
+   they are only ever rendered through moodIcon(). */
+var ICON_PATHS = {
+  bolt: '<path class="fill" d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2Z"/>',
+  sparkles: '<path class="fill" d="M11 3l1.7 5.3L18 10l-5.3 1.7L11 17l-1.7-5.3L4 10l5.3-1.7L11 3Z"/><path class="fill" d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/>',
+  owl: '<path d="M5 5.5C4 9 4.5 14 7 17.5c1.4 2 3.2 3 5 3s3.6-1 5-3C19.5 14 20 9 19 5.5c-1.8 1.2-4.2 1.8-7 1.8S6.8 6.7 5 5.5Z"/><circle cx="9" cy="11" r="1.7"/><circle cx="15" cy="11" r="1.7"/><path d="M12 13.2 10.9 15h2.2L12 13.2Z"/>',
+  cup: '<path d="M5 10h11v5.5A4.5 4.5 0 0 1 11.5 20h-2A4.5 4.5 0 0 1 5 15.5V10Z"/><path d="M16 11.5h1.2a2.8 2.8 0 0 1 0 5.6H16"/><path d="M8.5 6.5c0-1.2 1-1.4 1-2.6M12.5 6.5c0-1.2 1-1.4 1-2.6"/>',
+  lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.2" r="1.4"/>',
+  unlock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.9-.8"/><circle cx="12" cy="15.2" r="1.4"/>',
+  bookmark: '<path d="M6.5 3.5h11V21L12 16.8 6.5 21V3.5Z"/>',
+  pin: '<path d="M12 21s-6.5-5.4-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.3"/>',
+  camera: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7 10 4.5h4L15.5 7"/><circle cx="12" cy="13.5" r="3.4"/>',
+  flame: '<path d="M12 3c.6 3.2-.8 4.8-2.2 6.4C8.3 11.1 7 12.6 7 15a5 5 0 0 0 10 0c0-1.8-.8-3.2-1.8-4.6-.4 1-1 1.7-2 2.2.4-3-.2-6.6-1.2-9.6Z"/>',
+  candle: '<path d="M9.5 11h5v9h-5z"/><path d="M9.5 14.5c1.6 1 3.4 1 5 0"/><path d="M12 3c1.2 1.6 1.8 2.7 1.8 3.9A1.9 1.9 0 0 1 12 8.8a1.9 1.9 0 0 1-1.8-1.9C10.2 5.7 10.8 4.6 12 3Z"/>',
+  trash: '<path d="M4.5 6.5h15M9.5 6V4h5v2M6.5 6.5l.8 13a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-13"/><path d="M10 10.5v6M14 10.5v6"/>',
+  flag: '<path class="fill" d="M6 21V4"/><path class="fill" d="M6 4.5c3.5-1.8 7 1.6 11 0v7c-4 1.6-7.5-1.8-11 0V4.5Z"/>',
+  star: '<path class="fill" d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.9l-5.4 2.9 1.1-6L3.2 9.6l6.1-.8L12 3.2Z"/>',
+  compass: '<circle cx="12" cy="12" r="8.8"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
+  globe: '<circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6M12 3.2c2.4 2.3 3.6 5.3 3.6 8.8s-1.2 6.5-3.6 8.8c-2.4-2.3-3.6-5.3-3.6-8.8s1.2-6.5 3.6-8.8Z"/>',
+  calendar: '<rect x="3.5" y="5.5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/>',
+  pencil: '<path d="M16.8 4.2a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5L16.8 4.2Z"/>',
+  map: '<path d="M8.5 4 3 6v14l5.5-2 7 2 5.5-2V4l-5.5 2-7-2Z"/><path d="M8.5 4v14M15.5 6v14"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+function icon(name, cls) {
+  return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' +
+    (ICON_PATHS[name] || '') + '</svg>';
+}
+var MOOD_ICON = { '⚡': 'bolt', '✨': 'sparkles', '🌙': 'moon', '🦉': 'owl', '☕': 'cup' };
+var MOOD_LABEL = { '⚡': 'Electric', '✨': 'Bright', '🌙': 'Quiet', '🦉': 'Wise', '☕': 'Cosy' };
+function moodIcon(mood, cls) { return icon(MOOD_ICON[mood] || 'moon', cls); }
+function moodLabel(mood) { return MOOD_LABEL[mood] || 'Quiet'; }
+/* Fill static [data-icon] placeholders in index.html. */
+function hydrateIcons(root) {
+  (root || document).querySelectorAll('[data-icon]').forEach(function (el) {
+    el.innerHTML = icon(el.getAttribute('data-icon'));
+  });
+}
+
 
 /* Original in-world lines for the cover, one per day (date-seeded). */
 var QUOTES = [
@@ -383,7 +424,7 @@ function promptPassword(title, text) {
 }
 function unlockEntry(entry) {
   if (!entry.locked || sessionUnlocked[entry.id]) return Promise.resolve(true);
-  return promptPassword('🔒 Sealed page', 'This page is sealed with a password. Enter it to open the page.')
+  return promptPassword('Sealed page', 'This page is sealed with a password. Enter it to open the page.')
     .then(function (pw) {
       if (pw == null) return false;
       return verifyPassword(entry, pw).then(function (ok) {
@@ -395,12 +436,15 @@ function unlockEntry(entry) {
 }
 
 /* ---------------- cover ---------------- */
+var CREST_SRC = { moon: 'img/crest.webp', phoenix: 'img/crest-phoenix.webp', owl: 'img/crest-owl.webp' };
 function crestHTML(small) {
-  if (settings.crest === 'phoenix') return '<div class="crest-medallion' + (small ? ' small' : '') + '">🐦‍🔥</div>';
-  if (settings.crest === 'owl') return '<div class="crest-medallion' + (small ? ' small' : '') + '">🦉</div>';
-  return small
-    ? '<img class="profile-crest" src="img/crest-small.webp" alt="">'
-    : '<img class="cover-crest" src="img/crest.webp" alt="">';
+  var src = CREST_SRC[settings.crest] || CREST_SRC.moon;
+  if (small && settings.crest === 'moon') src = 'img/crest-small.webp';
+  return '<img class="' + (small ? 'profile-crest' : 'cover-crest') + '" src="' + src + '" alt="">';
+}
+function syncTopCrest() {
+  var el = $('top-crest');
+  if (el) el.src = settings.crest === 'moon' ? 'img/crest-small.webp' : (CREST_SRC[settings.crest] || CREST_SRC.moon);
 }
 function relativeAgo(entryDate) {
   var then = parseISO(entryDate), now = new Date();
@@ -421,6 +465,12 @@ function anniversaryEntry() {
   return matches[0] || null;
 }
 function renderCover() {
+  var streak = streakEndingAt(new Date());
+  var sp = $('cover-streak');
+  if (streak > 0) {
+    sp.hidden = false;
+    sp.innerHTML = icon('flame', 'ic') + '<span>' + streak + '-day writing streak</span>';
+  } else { sp.hidden = true; sp.innerHTML = ''; }
   $('cover-crest').innerHTML = crestHTML(false);
   var title = $('cover-title');
   title.className = 'cover-title name-' + settings.nameStyle;
@@ -430,8 +480,8 @@ function renderCover() {
   var btn = $('cover-anniversary');
   if (ann) {
     btn.hidden = false;
-    btn.textContent = '🕯️ ' + relativeAgo(ann.date) + ' you wrote a page — tap to revisit' +
-      (ann.locked ? ' 🔒' : '');
+    btn.textContent = relativeAgo(ann.date) + ' you wrote a page — tap to revisit' +
+      (ann.locked ? ' (sealed)' : '');
     btn.onclick = function (ev) {
       ev.stopPropagation();
       showScreen('screen-main');
@@ -467,9 +517,9 @@ var entriesView = 'pages';
 
 function renderFilterChips() {
   var html = MOODS.map(function (m) {
-    return '<button class="chip' + (filters.moods[m] ? ' on' : '') + '" data-filter-mood="' + m + '">' + m + '</button>';
+    return '<button class="chip chip-mood' + (filters.moods[m] ? ' on' : '') + '" data-filter-mood="' + m + '" aria-label="Filter ' + moodLabel(m) + '" title="' + moodLabel(m) + '">' + moodIcon(m) + '</button>';
   }).join('');
-  html += '<button class="chip' + (filters.photos ? ' on' : '') + '" data-filter="photos">📷 Photos</button>';
+  html += '<button class="chip' + (filters.photos ? ' on' : '') + '" data-filter="photos">' + icon('camera','ic-sm') + ' Photos</button>';
   html += '<button class="chip' + (filters.tagged ? ' on' : '') + '" data-filter="tagged"># Tagged</button>';
   var box = $('filter-chips');
   box.innerHTML = html;
@@ -512,7 +562,7 @@ function entryCard(e) {
         '<span class="entry-title">Sealed page</span>' +
         '<span class="entry-preview">Sealed with a password. Tap to unlock.</span>' +
       '</span>' +
-      '<span class="mood-stamp">🔒</span>' +
+      '<span class="mood-stamp">' + icon('lock') + '</span>' +
       '<span class="entry-chev">›</span></article>';
   }
   var title = e.title && e.title.trim() ? e.title : 'Untitled page';
@@ -532,13 +582,13 @@ function entryCard(e) {
     : '';
   return '<article class="entry-card' + (today ? ' today' : '') + '" data-open="' + e.id + '" tabindex="0">' +
     '<span class="entry-main">' +
-      '<span class="entry-date">' + esc(longDate(e.date)) + (e.bookmark ? ' 🔖' : '') + '</span>' +
+      '<span class="entry-date">' + esc(longDate(e.date)) + (e.bookmark ? ' ' + icon('bookmark','ic-sm bookmark-ic') : '') + '</span>' +
       '<span class="entry-title">' + esc(title) + '</span>' +
       '<span class="entry-preview">' + esc(preview || 'A quiet page…') + '</span>' +
-      (e.location ? '<span class="entry-location">📍 ' + esc(e.location) + '</span>' : '') +
+      (e.location ? '<span class="entry-location">' + icon('pin','ic-sm') + ' ' + esc(e.location) + '</span>' : '') +
       tags + thumbs +
     '</span>' +
-    '<span class="mood-stamp' + (MOODS.indexOf(e.mood) % 2 ? ' gold' : '') + '">' + esc(e.mood || '🌙') + '</span>' +
+    '<span class="mood-stamp' + (MOODS.indexOf(e.mood) % 2 ? ' gold' : '') + '">' + moodIcon(e.mood) + '</span>' +
     '<span class="entry-chev">›</span></article>';
 }
 function wireCards(container) {
@@ -749,7 +799,7 @@ function openEditor(id, dateISO, prefillTitle) {
   $('editor-text').value = e ? e.body : '';
   $('editor-tags').value = e ? e.tags.join(', ') : '';
   $('btn-burn').style.visibility = e ? 'visible' : 'hidden';
-  $('save-state').textContent = ed.locked ? '🔒 Sealed page' : '';
+  $('save-state').textContent = ed.locked ? 'Sealed page' : '';
   renderMoodPicker();
   renderEditorPhotos();
   renderEditorChrome();
@@ -760,12 +810,12 @@ function openEditor(id, dateISO, prefillTitle) {
 }
 function renderEditorChrome() {
   $('btn-bookmark').classList.toggle('on', !!ed.bookmark);
-  $('btn-lock').textContent = ed.locked ? '🔒' : '🔓';
+  $('btn-lock').innerHTML = icon(ed.locked ? 'lock' : 'unlock');
   $('btn-lock').setAttribute('aria-label', ed.locked ? 'Remove page password' : 'Seal this page with a password');
 }
 function renderMoodPicker() {
   $('mood-picker').innerHTML = MOODS.map(function (m) {
-    return '<button class="mood-pick' + (m === ed.mood ? ' selected' : '') + '" data-mood="' + m + '" aria-label="Mood ' + m + '">' + m + '</button>';
+    return '<button class="mood-pick' + (m === ed.mood ? ' selected' : '') + '" data-mood="' + m + '" aria-label="Mood ' + moodLabel(m) + '" title="' + moodLabel(m) + '">' + moodIcon(m) + '</button>';
   }).join('');
   $('mood-picker').querySelectorAll('[data-mood]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -819,7 +869,7 @@ function flushSave() {
   clearTimeout(saveTimer);
   if (!ed) return;
   if (!ed.id && !editorHasContent()) {
-    $('save-state').textContent = ed.locked ? '🔒 Sealed page' : '';
+    $('save-state').textContent = ed.locked ? 'Sealed page' : '';
     return;
   }
   var now = Date.now();
@@ -841,7 +891,7 @@ function flushSave() {
   e.passHash = ed.passHash;
   e.salt = ed.salt;
   e.updated = now;
-  if (save()) $('save-state').textContent = ed.locked ? '🔒 Saved · sealed' : 'Saved';
+  if (save()) $('save-state').textContent = ed.locked ? 'Saved · sealed' : 'Saved';
 }
 function closeEditor() {
   flushSave();
@@ -860,14 +910,14 @@ function closeEditor() {
 function sealEntry() {
   if (!editorHasContent()) { toast('Write something first, then seal it'); return; }
   flushSave();
-  toast('Sealed ✦ Saved to your diary');
+  toast('Sealed — saved to your diary');
   ed = null;
   showScreen('screen-main');
   showPage('entries');
 }
 function burnEntry() {
   if (!ed || !ed.id) { toast('Nothing to burn yet'); return; }
-  confirmModal('🔥 Burn this page?',
+  confirmModal('Burn this page?',
     'The page moves to Burned Pages in your Profile, where it rests for 30 days before turning to ash. You can restore it until then.',
     'Burn page', true).then(function (yes) {
     if (!yes) return;
@@ -879,7 +929,7 @@ function burnEntry() {
     }
     delete sessionUnlocked[ed.id];
     ed = null;
-    toast('Page burned 🔥');
+    toast('Page burned');
     showScreen('screen-main');
     showPage('entries');
   });
@@ -888,7 +938,7 @@ function toggleLock() {
   if (!ed) return;
   if (ed.locked) {
     showModal({
-      title: '🔒 Remove the seal?',
+      title: 'Remove the seal?',
       text: 'Enter the page password to remove it. The page will open freely afterwards.',
       input: { type: 'password', placeholder: 'Current password' },
       buttons: [
@@ -911,7 +961,7 @@ function toggleLock() {
     return;
   }
   showModal({
-    title: '🔒 Seal this page',
+    title: 'Seal this page',
     text: 'Set a password for this page alone. You will be asked for it each time you open the page. There is no way to recover a forgotten page password — keep it somewhere safe.',
     input: { type: 'password', placeholder: 'New password' },
     buttons: [
@@ -923,7 +973,7 @@ function toggleLock() {
     var pw = r.input;
     if (!pw || pw.length < 4) { toast('Use at least 4 characters'); return; }
     showModal({
-      title: '🔒 Once more',
+      title: 'Once more',
       text: 'Repeat the password to be sure the seal is set right.',
       input: { type: 'password', placeholder: 'Repeat password' },
       buttons: [
@@ -941,7 +991,7 @@ function toggleLock() {
         renderEditorChrome();
         flushSave();
         if (ed.id) sessionUnlocked[ed.id] = true;
-        toast('Page sealed 🔒');
+        toast('Page sealed');
       });
     });
   });
@@ -986,12 +1036,12 @@ function renderCalendar() {
     var stamp = '';
     if (dayEntries.length) {
       var open = dayEntries.filter(function (e) { return !e.locked; })[0];
-      stamp = open ? open.mood : '🔒';
+      stamp = open ? open.mood : 'locked';
     }
     html += '<button class="cal-day-cell' + (other ? ' other' : '') +
       (iso === today ? ' today' : '') + (iso === calSelected ? ' selected' : '') +
       '" data-day="' + iso + '"><span>' + dayNum + '</span>' +
-      '<span class="cal-stamp">' + esc(stamp) + '</span></button>';
+      '<span class="cal-stamp">' + (stamp === 'locked' ? icon('lock','ic-xs') : (stamp ? moodIcon(stamp,'ic-xs') : '')) + '</span></button>';
     if (i >= firstDay + daysInMonth && dateObj.getDay() === 6) break;
   }
   $('cal-grid').innerHTML = html;
@@ -1051,7 +1101,7 @@ function renderReflect() {
   }, 0);
 
   var prompt = PROMPTS[daySeed(new Date()) % PROMPTS.length];
-  $('daily-prompt').innerHTML = esc(prompt) + '<small>TAP TO BEGIN TODAY’S PAGE ✦</small>';
+  $('daily-prompt').innerHTML = esc(prompt) + '<small>TAP TO BEGIN TODAY’S PAGE</small>';
   $('daily-prompt').onclick = function () { openEditor(null, todayISO(), prompt); };
 
   var today = new Date();
@@ -1074,7 +1124,7 @@ function renderReflect() {
   var max = Math.max.apply(null, MOODS.map(function (m) { return counts[m]; }).concat([1]));
   $('mood-chart').innerHTML = MOODS.map(function (m) {
     var pct = Math.round(counts[m] / max * 100);
-    return '<div class="mood-bar-row"><span class="mood-bar-glyph">' + m + '</span>' +
+    return '<div class="mood-bar-row"><span class="mood-bar-glyph" title="' + moodLabel(m) + '">' + moodIcon(m) + '</span>' +
       '<span class="mood-bar-track"><span class="mood-bar-fill" style="display:block;width:' + pct + '%"></span></span>' +
       '<span class="mood-bar-count">' + counts[m] + '</span></div>';
   }).join('');
@@ -1107,13 +1157,13 @@ function renderYearReview(year) {
   var topTags = Object.keys(tagCounts).sort(function (a, b) { return tagCounts[b] - tagCounts[a]; }).slice(0, 5);
   var topPlaces = Object.keys(placeCounts).sort(function (a, b) { return placeCounts[b] - placeCounts[a]; }).slice(0, 3);
   var moodLine = MOODS.filter(function (m) { return moodCounts[m]; })
-    .map(function (m) { return m + ' × ' + moodCounts[m]; }).join(' &nbsp; ');
+    .map(function (m) { return '<span class="mood-inline">' + moodIcon(m,'ic-sm') + ' ' + moodLabel(m) + ' × ' + moodCounts[m] + '</span>'; }).join(' &nbsp; ');
   box.innerHTML = '<div class="review-card">' +
     '<div class="review-grid">' +
       '<div class="review-item"><div class="review-num">' + inYear.length + '</div><div class="review-label">pages</div></div>' +
       '<div class="review-item"><div class="review-num">' + words + '</div><div class="review-label">words inked</div></div>' +
       '<div class="review-item"><div class="review-num">' + photos + '</div><div class="review-label">photographs</div></div>' +
-      '<div class="review-item"><div class="review-num">🔥 ' + longestStreakInYear(year) + '</div><div class="review-label">longest streak (days)</div></div>' +
+      '<div class="review-item"><div class="review-num review-flame">' + icon('flame','ic-lg') + ' ' + longestStreakInYear(year) + '</div><div class="review-label">longest streak (days)</div></div>' +
     '</div>' +
     '<div class="review-line"><b>Busiest month:</b> ' + MONTHS[busiest] +
       ' (' + byMonth[busiest] + (byMonth[busiest] === 1 ? ' page' : ' pages') + ')</div>' +
@@ -1168,9 +1218,9 @@ function renderReadPage() {
         }).join('') + '</div>'
       : '';
     $('read-page').innerHTML = head +
-      '<div class="read-meta">' + esc(e.mood) +
-        (e.location ? ' &nbsp;·&nbsp; 📍 ' + esc(e.location) : '') +
-        (e.bookmark ? ' &nbsp;·&nbsp; 🔖' : '') + '</div>' +
+      '<div class="read-meta"><span class="mood-inline">' + moodIcon(e.mood,'ic-sm') + ' ' + moodLabel(e.mood) + '</span>' +
+        (e.location ? ' &nbsp;·&nbsp; ' + esc(e.location) : '') +
+        (e.bookmark ? ' &nbsp;·&nbsp; Bookmarked' : '') + '</div>' +
       '<div class="read-title">' + esc(e.title && e.title.trim() ? e.title : 'Untitled page') + '</div>' +
       '<div class="read-body">' + esc(e.body || '') + '</div>' +
       photos + tags;
@@ -1216,7 +1266,7 @@ function renderPlans() {
     var meta = [p.place, p.window].filter(Boolean).join(' · ');
     return '<button class="plan-card" data-plan="' + p.id + '">' +
       '<div class="plan-card-title">' + esc(p.title || 'Untitled expedition') + '</div>' +
-      (meta ? '<div class="plan-card-meta">📍 ' + esc(meta) + '</div>' : '') +
+      (meta ? '<div class="plan-card-meta">' + icon('pin','ic-sm') + ' ' + esc(meta) + '</div>' : '') +
       '<span class="status-pill">' + esc(STATUSES[p.status]) + '</span>' +
       (p.tag ? ' <span class="tag-chip">#' + esc(p.tag) + '</span>' : '') +
       (prog
@@ -1258,7 +1308,7 @@ function renderPlanChecklist() {
     return '<div class="check-row' + (c.done ? ' done' : '') + '">' +
       '<input type="checkbox" data-check="' + i + '"' + (c.done ? ' checked' : '') + '>' +
       '<span class="check-text">' + esc(c.text) + '</span>' +
-      '<button class="check-remove" data-check-remove="' + i + '" aria-label="Remove step">✕</button></div>';
+      '<button class="check-remove" data-check-remove="' + i + '" aria-label="Remove step">' + icon('x','ic-sm') + '</button></div>';
   }).join('');
   box.querySelectorAll('[data-check]').forEach(function (cb) {
     cb.addEventListener('change', function () {
@@ -1346,7 +1396,9 @@ function deletePlan() {
 var leafletState = 'idle'; /* idle | loading | ready | failed */
 var map = null;
 var mapMarkers = [];
-
+var mapTouchMove = true; /* default ON: one finger drags the map, pinch zooms.
+                            Toggle off to lock the map and scroll the page. */
+var pendingPinKind = 'visited';
 function ensureLeaflet(cb) {
   if (leafletState === 'ready') { cb(true); return; }
   if (leafletState === 'failed') { cb(false); return; }
@@ -1379,45 +1431,112 @@ function renderMapSection() {
     if (expView !== 'map') return;
     if (!ok) {
       $('map-fallback').hidden = false;
-      $('map-fallback').innerHTML = '<div class="big">🗺️</div>' +
+      $('map-fallback').innerHTML = '<div class="big">' + icon('map','ic-xl') + '</div>' +
         '<div>The map needs an internet connection to load its tiles.<br>' +
         'Your pins below still work — add, edit and open them as usual.</div>';
       return;
     }
     $('map-fallback').hidden = true;
     if (!map) {
-      map = L.map('map', { attributionControl: true }).setView([22.72, 88.48], 5);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: '&copy; OpenStreetMap contributors'
+      map = L.map('map', {
+        attributionControl: false, /* custom info button, as in the diary */
+        zoomControl: false,
+        worldCopyJump: true,
+        minZoom: 1, maxZoom: 18,
+        maxBoundsViscosity: 0.6,
+        dragging: true,          /* one-finger drag pan */
+        touchZoom: true,         /* pinch zoom */
+        doubleClickZoom: true,
+        scrollWheelZoom: true,
+        bounceAtZoomLimits: false,
+        inertia: true
+      }).setView([24, 30], 1);
+      L.control.zoom({ position: 'topright' }).addTo(map);
+      /* Soft pastel basemap (light blue oceans, pale land, no labels),
+         matching the Muse diary map instead of heavy sepia. */
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd',
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
       }).addTo(map);
+      /* Stop the page scroll stealing gestures that start on the map
+         while touch-move is on. Non-passive so preventDefault works
+         in the Android WebView. */
+      var mapEl = $('map');
+      mapEl.addEventListener('touchmove', function (ev) {
+        if (mapTouchMove) ev.preventDefault();
+      }, { passive: false });
+      mapEl.addEventListener('touchstart', function (ev) {
+        if (mapTouchMove) ev.stopPropagation();
+      }, { passive: true });
+      applyMapTouch();
     }
-    setTimeout(function () { if (map) map.invalidateSize(); }, 60);
+    /* Sirius: every reopen = full zoomed-out world view, like his
+       screenshot. No saved centre/zoom, no fitting in to pins. */
+    map.invalidateSize();
+    map.fitWorld({ padding: [6, 6] });
     drawPins();
+    setTimeout(function () {
+      if (map && expView === 'map') {
+        map.invalidateSize();
+        map.fitWorld({ padding: [6, 6] });
+        drawPins();
+      }
+    }, 120);
   });
+}
+function applyMapTouch() {
+  var btn = $('map-touch-toggle');
+  var box = $('map-box');
+  if (box) box.classList.toggle('touch-off', !mapTouchMove);
+  if (btn) {
+    btn.classList.toggle('touch-on', mapTouchMove);
+    btn.setAttribute('aria-pressed', String(mapTouchMove));
+    btn.setAttribute('aria-label', mapTouchMove
+      ? 'Map touch move on. Tap to lock the map and scroll the page instead.'
+      : 'Map locked. Tap to move the map by touch.');
+    btn.title = mapTouchMove ? 'Map touch: on — drag to move' : 'Map touch: off — page scrolls';
+    btn.innerHTML = icon(mapTouchMove ? 'unlock' : 'lock');
+  }
+  if (!map) return;
+  if (mapTouchMove) {
+    map.dragging.enable();
+    map.touchZoom.enable();
+    map.doubleClickZoom.enable();
+    map.scrollWheelZoom.enable();
+  } else {
+    map.dragging.disable();
+    map.touchZoom.disable();
+    map.doubleClickZoom.disable();
+    map.scrollWheelZoom.disable();
+  }
+}
+function resetMapView() {
+  if (!map || !window.L) return;
+  map.fitWorld({ padding: [6, 6] });
 }
 function drawPins() {
   if (!map || !window.L) return;
   mapMarkers.forEach(function (m) { map.removeLayer(m); });
   mapMarkers = [];
   places.forEach(function (p) {
-    var icon = L.divIcon({
-      className: '',
-      html: '<div class="map-pin ' + p.kind + '">' + (p.kind === 'visited' ? '★' : '⚑') + '</div>',
-      iconSize: [34, 34], iconAnchor: [17, 17]
+    var pinIcon = L.divIcon({
+      className: 'map-pin-wrap',
+      html: '<div class="map-pin ' + p.kind + '">' + icon(p.kind === 'visited' ? 'star' : 'flag') + '</div>',
+      iconSize: [46, 46], iconAnchor: [23, 23]
     });
-    var marker = L.marker([p.lat, p.lng], { icon: icon }).addTo(map);
+    var marker = L.marker([p.lat, p.lng], { icon: pinIcon, keyboard: false }).addTo(map);
     marker.on('click', function () { showPinDetail(p.id); });
     mapMarkers.push(marker);
   });
-  if (places.length) {
-    var bounds = L.latLngBounds(places.map(function (p) { return [p.lat, p.lng]; }));
-    map.fitBounds(bounds.pad(0.25));
-  }
 }
 function renderPinList() {
-  $('count-visited').textContent = places.filter(function (p) { return p.kind === 'visited'; }).length;
-  $('count-want').textContent = places.filter(function (p) { return p.kind === 'want'; }).length;
+  var visited = places.filter(function (p) { return p.kind === 'visited'; }).length;
+  var want = places.filter(function (p) { return p.kind === 'want'; }).length;
+  $('count-visited').textContent = visited;
+  $('count-want').textContent = want;
+  var mc = $('map-count');
+  if (mc) mc.textContent = visited + '/' + places.length;
   var box = $('pin-list');
   if (!places.length) {
     box.innerHTML = '<div class="empty"><img src="img/sprig.webp" alt="">' +
@@ -1431,14 +1550,14 @@ function renderPinList() {
     return '<div class="pin-group-title">' + title + '</div>' + list.map(function (p) {
       var sub = [p.dateVisited ? shortDate(p.dateVisited) : '', p.note].filter(Boolean).join(' · ');
       return '<button class="pin-item" data-pin="' + p.id + '">' +
-        '<span class="pin-glyph ' + p.kind + '">' + (p.kind === 'visited' ? '★' : '⚑') + '</span>' +
+        '<span class="pin-glyph ' + p.kind + '">' + icon(p.kind === 'visited' ? 'star' : 'flag') + '</span>' +
         '<span class="pin-main"><span class="pin-name">' + esc(p.name) + '</span>' +
         '<span class="pin-sub" style="display:block">' + esc(sub || (p.lat.toFixed(3) + ', ' + p.lng.toFixed(3))) + '</span></span>' +
         (p.photo ? '<img class="pin-thumb" src="' + esc(p.photo.src) + '" alt="">' : '') +
         '<span class="entry-chev">›</span></button>';
     }).join('');
   }
-  box.innerHTML = group('visited', '★ Visited') + group('want', '⚑ Want to go');
+  box.innerHTML = group('visited', 'Visited') + group('want', 'Want to go');
   box.querySelectorAll('[data-pin]').forEach(function (btn) {
     btn.addEventListener('click', function () { showPinDetail(btn.dataset.pin); });
   });
@@ -1451,18 +1570,18 @@ function showPinDetail(id) {
   var p = places.find(function (x) { return x.id === id; });
   if (!p) return;
   var meta = [];
-  meta.push(p.kind === 'visited' ? '★ Visited' : '⚑ Want to go');
-  if (p.dateVisited) meta.push('🗓️ ' + shortDate(p.dateVisited));
-  meta.push('📍 ' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5));
+  meta.push(p.kind === 'visited' ? 'Visited' : 'Want to go');
+  if (p.dateVisited) meta.push(shortDate(p.dateVisited));
+  meta.push(p.lat.toFixed(5) + ', ' + p.lng.toFixed(5));
   if (p.tag) meta.push('#' + p.tag);
-  if (p.expeditionId && expeditionName(p.expeditionId)) meta.push('🧭 ' + expeditionName(p.expeditionId));
+  if (p.expeditionId && expeditionName(p.expeditionId)) meta.push(expeditionName(p.expeditionId));
   var html =
     (p.photo ? '<img class="modal-photo" src="' + esc(p.photo.src) + '" alt="">' +
       (p.photo.caption ? '<div class="modal-meta" style="font-family:Caveat,cursive;font-size:20px">' + esc(p.photo.caption) + '</div>' : '') : '') +
     '<div class="modal-meta">' + meta.map(esc).join('<br>') + '</div>' +
     (p.note ? '<p class="modal-text">' + esc(p.note) + '</p>' : '') +
     '<a class="modal-link" href="https://www.google.com/maps/search/?api=1&query=' +
-      encodeURIComponent(p.lat + ',' + p.lng) + '" target="_blank" rel="noopener">Open in Maps ↗</a>';
+      encodeURIComponent(p.lat + ',' + p.lng) + '" target="_blank" rel="noopener">Open in Maps</a>';
   showModal({
     title: p.name, html: html,
     buttons: [
@@ -1478,7 +1597,7 @@ function showPinDetail(id) {
       p.updated = Date.now();
       save();
       renderMapSection();
-      toast(p.kind === 'visited' ? '★ Marked as visited' : '⚑ Moved to want-to-go');
+      toast(p.kind === 'visited' ? 'Marked as visited' : 'Moved to want-to-go');
     } else if (v === 'delete') {
       confirmModal('Delete this pin?', '“' + p.name + '” will be removed from your map.', 'Delete pin', true)
         .then(function (yes) {
@@ -1511,8 +1630,8 @@ function openPinForm(existing, preset) {
     '</div>' +
     '<label class="field-label" style="text-align:left">Kind</label>' +
     '<select id="pin-kind" class="text-input">' +
-      '<option value="visited"' + (p.kind === 'visited' ? ' selected' : '') + '>★ Visited</option>' +
-      '<option value="want"' + (p.kind === 'want' ? ' selected' : '') + '>⚑ Want to go</option></select>' +
+      '<option value="visited"' + (p.kind === 'visited' ? ' selected' : '') + '>Visited</option>' +
+      '<option value="want"' + (p.kind === 'want' ? ' selected' : '') + '>Want to go</option></select>' +
     '<label class="field-label" style="text-align:left">Date visited</label>' +
     '<input id="pin-date" class="text-input" type="date" value="' + esc(p.dateVisited) + '">' +
     '<label class="field-label" style="text-align:left">Note</label>' +
@@ -1525,7 +1644,7 @@ function openPinForm(existing, preset) {
     '<div id="pin-photo-preview">' +
       (p.photo ? '<img class="modal-photo" src="' + esc(p.photo.src) + '" alt="">' : '') +
     '</div>' +
-    '<label class="btn-ghost file-btn" for="pin-photo-input">📷 ' + (p.photo ? 'Change photo' : 'Add a photo') + '</label>' +
+    '<label class="btn-ghost file-btn" for="pin-photo-input">' + icon('camera','ic-sm') + ' ' + (p.photo ? 'Change photo' : 'Add a photo') + '</label>' +
     '<input id="pin-photo-input" type="file" accept="image/*" hidden>' +
     '<input id="pin-caption" class="text-input" type="text" value="' + esc(p.photo ? p.photo.caption : '') +
       '" placeholder="Photo caption" autocomplete="off" style="margin-top:10px">';
@@ -1579,7 +1698,7 @@ function openPinForm(existing, preset) {
     }
     save();
     renderMapSection();
-    toast('Pin saved 📍');
+    toast('Pin saved');
   });
   /* Capture field values before the modal tears down. */
   var backdrop = $('modal-backdrop');
@@ -1623,7 +1742,8 @@ function searchPlaces() {
           box.innerHTML = '';
           openPinForm(null, {
             name: String(r.display_name).split(',')[0],
-            lat: parseFloat(r.lat), lng: parseFloat(r.lon), kind: 'want'
+            lat: parseFloat(r.lat), lng: parseFloat(r.lon), kind: pendingPinKind,
+            dateVisited: pendingPinKind === 'visited' ? todayISO() : ''
           });
         });
       });
@@ -1635,13 +1755,15 @@ function searchPlaces() {
 
 /* ---------------- profile & settings ---------------- */
 var THEMES = [
-  { id: 'gryffindor', label: 'Gryffindor', glyph: '🦁' },
-  { id: 'slytherin', label: 'Slytherin', glyph: '🐍' },
-  { id: 'ravenclaw', label: 'Ravenclaw', glyph: '🦅' },
-  { id: 'hufflepuff', label: 'Hufflepuff', glyph: '🦡' }
+  { id: 'gryffindor', label: 'Gryffindor', mono: 'G' },
+  { id: 'slytherin', label: 'Slytherin', mono: 'S' },
+  { id: 'ravenclaw', label: 'Ravenclaw', mono: 'R' },
+  { id: 'hufflepuff', label: 'Hufflepuff', mono: 'H' }
 ];
 function applySettings() {
+  syncTopCrest();
   document.body.dataset.theme = settings.theme;
+  document.body.dataset.crest = settings.crest;
   document.body.classList.toggle('dark', !!settings.dark);
   var sizes = { s: '22px', m: '26px', l: '31px' };
   document.documentElement.style.setProperty('--body-font-size', sizes[settings.fontSize] || sizes.m);
@@ -1659,7 +1781,7 @@ function renderProfile() {
   $('reminder-time-row').style.display = settings.reminder ? 'flex' : 'none';
   $('theme-tiles').innerHTML = THEMES.map(function (t) {
     return '<button class="theme-tile' + (settings.theme === t.id ? ' on' : '') +
-      '" data-theme-tile="' + t.id + '"><span class="tile-dot">' + t.glyph + '</span>' + t.label + '</button>';
+      '" data-theme-tile="' + t.id + '"><span class="tile-mono">' + t.mono + '</span>' + t.label + '</button>';
   }).join('');
   $('theme-tiles').querySelectorAll('[data-theme-tile]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -1707,8 +1829,8 @@ function renderBin() {
   }
   box.innerHTML = burned.map(function (e) {
     var daysLeft = Math.max(0, BIN_DAYS - Math.floor((Date.now() - e.burnedAt) / 86400000));
-    var title = e.locked ? 'Sealed page 🔒' : (e.title && e.title.trim() ? e.title : 'Untitled page');
-    return '<div class="bin-item"><span style="font-size:22px">🔥</span>' +
+    var title = e.locked ? 'Sealed page' : (e.title && e.title.trim() ? e.title : 'Untitled page');
+    return '<div class="bin-item"><span class="bin-flame">' + icon('flame','ic-lg') + '</span>' +
       '<span class="bin-main"><span class="bin-title" style="display:block">' + esc(title) + '</span>' +
       '<span class="bin-sub">' + esc(shortDate(e.date)) + ' · ' + daysLeft +
       (daysLeft === 1 ? ' day' : ' days') + ' before ash</span></span>' +
@@ -1720,7 +1842,7 @@ function renderBin() {
       var e = entries.find(function (x) { return x.id === btn.dataset.binRestore; });
       if (e) { e.burnedAt = null; e.updated = Date.now(); save(); }
       renderBin();
-      toast('Page restored from the ashes ✦');
+      toast('Page restored from the ashes');
     });
   });
   box.querySelectorAll('[data-bin-delete]').forEach(function (btn) {
@@ -1747,7 +1869,7 @@ function exportBackup() {
   var sealed = entries.filter(function (e) { return e.locked; });
   if (!sealed.length) { doExportBackup({}); return; }
   showModal({
-    title: '🔒 Sealed pages in backup',
+    title: 'Sealed pages in backup',
     text: 'You have ' + sealed.length + ' sealed page(s).\n\n' +
       '• Enter each page’s password and it is included in full, seal and all.\n' +
       '• Or export them redacted: blank “Sealed page” placeholders with no content and no password. What is redacted cannot be recovered from the backup.',
@@ -1763,7 +1885,7 @@ function exportBackup() {
     var chain = Promise.resolve();
     sealed.forEach(function (e, i) {
       chain = chain.then(function () {
-        return promptPassword('🔒 Sealed page ' + (i + 1) + ' of ' + sealed.length,
+        return promptPassword('Sealed page ' + (i + 1) + ' of ' + sealed.length,
           'Page from ' + longDate(e.date) + '. Enter its password to include it in full, or cancel to redact this one.')
           .then(function (pw) {
             if (pw == null) return;
@@ -1864,7 +1986,7 @@ function handleBackupText(text) {
     applySettings();
     renderCover();
     showPage(currentPage);
-    toast('Backup restored ✦');
+    toast('Backup restored');
   });
 }
 function mergeById(target, incoming) {
@@ -1897,7 +2019,7 @@ function exportPdf() {
         chapterNumber(mk).toUpperCase() + '</div><h2>' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() +
         '</h2><div class="p-season">' + season(d.getMonth()) + '</div></div>';
     }
-    var meta = [e.mood, e.location ? '📍 ' + e.location : '',
+    var meta = [moodLabel(e.mood), e.location || '',
       e.tags.length ? e.tags.map(function (t) { return '#' + t; }).join(' ') : '']
       .filter(Boolean).join(' · ');
     html += '<div class="print-entry"><div class="p-date">' + esc(longDate(e.date)) + '</div>' +
@@ -1908,7 +2030,7 @@ function exportPdf() {
         return '<figure class="print-plate"><img src="' + esc(p.src) + '">' +
           (p.caption ? '<figcaption>' + esc(p.caption) + '</figcaption>' : '') + '</figure>';
       }).join('') +
-      '<div class="print-foot">✦ INKBOUND ✦</div></div>';
+      '<div class="print-foot">INKBOUND</div></div>';
   });
   html += '<div class="print-end"><div class="p-fin">Finis</div>' +
     '<p>' + printable.length + (printable.length === 1 ? ' page' : ' pages') + ' printed' +
@@ -1971,7 +2093,7 @@ function wire() {
   $('btn-bookmark').addEventListener('click', function () {
     ed.bookmark = !ed.bookmark;
     renderEditorChrome();
-    toast(ed.bookmark ? 'Page bookmarked 🔖' : 'Bookmark removed');
+    toast(ed.bookmark ? 'Page bookmarked' : 'Bookmark removed');
     queueSave();
   });
   $('btn-lock').addEventListener('click', toggleLock);
@@ -1983,7 +2105,7 @@ function wire() {
     requestCoords().then(function (c) {
       $('editor-location').value = c.lat.toFixed(4) + ', ' + c.lng.toFixed(4);
       queueSave();
-      toast('Location added 📍');
+      toast('Location added');
     }).catch(function () { toast('Location unavailable — type it instead'); });
   });
 
@@ -2014,7 +2136,7 @@ function wire() {
   $('btn-plan-save').addEventListener('click', function () {
     if (savePlan(false)) {
       planEd = null;
-      toast('Expedition saved 🧭');
+      toast('Expedition saved');
       showScreen('screen-main');
       showPage('expedition');
     }
@@ -2030,6 +2152,28 @@ function wire() {
   });
 
   /* map */
+  $('map-touch-toggle').addEventListener('click', function () {
+    mapTouchMove = !mapTouchMove;
+    applyMapTouch();
+    toast(mapTouchMove ? 'Map touch on — drag to move, pinch to zoom'
+                       : 'Map locked — the page scrolls instead');
+  });
+  $('map-reset').addEventListener('click', resetMapView);
+  $('map-info').addEventListener('click', function () {
+    var a = $('map-attribution');
+    a.hidden = !a.hidden;
+  });
+  function choosePinKind(kind) {
+    pendingPinKind = kind;
+    $('btn-pin-visited').classList.toggle('primary', kind === 'visited');
+    $('btn-pin-want').classList.toggle('primary', kind === 'want');
+    var card = $('add-pin-card');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast(kind === 'visited' ? 'Search a place you have visited'
+                              : 'Search a place you want to go');
+  }
+  $('btn-pin-visited').addEventListener('click', function () { choosePinKind('visited'); });
+  $('btn-pin-want').addEventListener('click', function () { choosePinKind('want'); });
   $('btn-place-search').addEventListener('click', searchPlaces);
   $('place-search').addEventListener('keydown', function (ev) {
     if (ev.key === 'Enter') { ev.preventDefault(); searchPlaces(); }
@@ -2037,7 +2181,7 @@ function wire() {
   $('btn-pin-here').addEventListener('click', function () {
     toast('Finding where you are…');
     requestCoords().then(function (c) {
-      openPinForm(null, { name: '', lat: c.lat, lng: c.lng, kind: 'visited', dateVisited: todayISO() });
+      openPinForm(null, { name: '', lat: c.lat, lng: c.lng, kind: pendingPinKind, dateVisited: pendingPinKind === 'visited' ? todayISO() : '' });
     }).catch(function () { toast('Location unavailable — search or use coordinates'); });
   });
   $('btn-pin-manual').addEventListener('click', function () {
@@ -2050,7 +2194,7 @@ function wire() {
       toast('Enter a latitude (−90…90) and longitude (−180…180)');
       return;
     }
-    openPinForm(null, { name: '', lat: lat, lng: lng, kind: 'want' });
+    openPinForm(null, { name: '', lat: lat, lng: lng, kind: pendingPinKind, dateVisited: pendingPinKind === 'visited' ? todayISO() : '' });
   });
 
   /* profile */
@@ -2065,7 +2209,7 @@ function wire() {
     save();
     renderProfile();
     pushReminder();
-    toast(settings.reminder ? 'Daily reminder on 🦉' : 'Daily reminder off');
+    toast(settings.reminder ? 'Daily reminder on' : 'Daily reminder off');
   });
   $('reminder-time').addEventListener('change', function (ev) {
     settings.reminderTime = ev.target.value || '21:00';
@@ -2128,6 +2272,7 @@ function addChecklistItem() {
 purgeBin();
 applySettings();
 wire();
+hydrateIcons();
 renderCover();
 renderEntries();
 trackKeyboard();
