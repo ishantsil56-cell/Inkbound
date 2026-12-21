@@ -1,0 +1,355 @@
+package com.ishantsil.inkbound
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONObject
+
+class MainActivity : Activity() {
+
+    private lateinit var webView: WebView
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingBackupJson: String? = null
+    private var locationCallbackPending = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        webView = WebView(this)
+        webView.layoutParams = android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        setContentView(webView)
+        val settings = webView.settings
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.allowFileAccess = true
+        settings.allowContentAccess = true
+        settings.loadWithOverviewMode = true
+        settings.useWideViewPort = true
+        settings.builtInZoomControls = false
+        settings.displayZoomControls = false
+        settings.setSupportZoom(false)
+        // World Map corner loads tiles + place search over the network;
+        // everything else works offline.
+        @Suppress("DEPRECATION")
+        settings.setGeolocationEnabled(true)
+        webView.webViewClient = WebViewClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+                val acceptTypes = fileChooserParams?.acceptTypes?.filter { it.isNotBlank() }
+                val wantsImages = acceptTypes.isNullOrEmpty() ||
+                    acceptTypes.any { it.startsWith("image") }
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = if (wantsImages) "image/*" else "*/*"
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                }
+                return try {
+                    startActivityForResult(
+                        Intent.createChooser(intent, "Choose a photo"),
+                        FILE_CHOOSER_REQUEST
+                    )
+                    true
+                } catch (e: Exception) {
+                    this@MainActivity.filePathCallback = null
+                    false
+                }
+            }
+        }
+        webView.addJavascriptInterface(NativeBridge(), "DiaryNative")
+        ReminderScheduler.ensureChannel(this)
+        if (savedInstanceState == null) {
+            webView.loadUrl("file:///android_asset/www/index.html")
+        } else {
+            webView.restoreState(savedInstanceState)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView.saveState(outState)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            FILE_CHOOSER_REQUEST -> {
+                val uris = mutableListOf<Uri>()
+                if (resultCode == RESULT_OK && data != null) {
+                    data.data?.let { uris.add(it) }
+                    val clip = data.clipData
+                    if (clip != null) {
+                        for (i in 0 until clip.itemCount) {
+                            clip.getItemAt(i).uri?.let { if (!uris.contains(it)) uris.add(it) }
+                        }
+                    }
+                }
+                filePathCallback?.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
+                filePathCallback = null
+            }
+            BACKUP_CREATE_REQUEST -> {
+                val json = pendingBackupJson
+                pendingBackupJson = null
+                val uri = if (resultCode == RESULT_OK) data?.data else null
+                if (uri != null && json != null) {
+                    Thread {
+                        try {
+                            contentResolver.openOutputStream(uri)?.use { out ->
+                                out.write(json.toByteArray(Charsets.UTF_8))
+                            } ?: throw IllegalStateException("Could not open the chosen file")
+                            runOnUiThread { jsCallback("onBackupExported", null) }
+                        } catch (e: Exception) {
+                            runOnUiThread { jsCallback("onBackupError", e.message ?: "Backup failed") }
+                        }
+                    }.start()
+                } else if (json != null) {
+                    jsCallback("onBackupError", "Backup cancelled")
+                }
+            }
+            BACKUP_OPEN_REQUEST -> {
+                val uri = if (resultCode == RESULT_OK) data?.data else null
+                if (uri == null) {
+                    jsCallback("onBackupError", "Restore cancelled")
+                } else {
+                    Thread {
+                        try {
+                            val text = contentResolver.openInputStream(uri)?.use { input ->
+                                input.readBytes().toString(Charsets.UTF_8)
+                            } ?: throw IllegalStateException("Could not open the chosen file")
+                            runOnUiThread { jsCallback("onBackupImported", text) }
+                        } catch (e: Exception) {
+                            runOnUiThread { jsCallback("onBackupError", e.message ?: "Restore failed") }
+                        }
+                    }.start()
+                }
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        webView.evaluateJavascript("window.handleBack ? window.handleBack() : false") { value ->
+            if (value != "true") finish()
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == LOCATION_REQUEST && locationCallbackPending) {
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+                fetchLocation()
+            } else {
+                locationCallbackPending = false
+                jsCallback("onLocationError", "Location permission was not granted")
+            }
+        }
+    }
+
+    private fun jsCallback(name: String, arg: String?) {
+        val script = if (arg == null) "window.$name && window.$name()"
+        else "window.$name && window.$name(${JSONObject.quote(arg)})"
+        webView.evaluateJavascript(script, null)
+    }
+
+    private fun fetchLocation() {
+        val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val providers = listOf(
+            LocationManager.GPS_PROVIDER,
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.PASSIVE_PROVIDER
+        ).filter { manager.isProviderEnabled(it) }
+        var best: Location? = null
+        for (provider in providers) {
+            try {
+                @Suppress("MissingPermission")
+                val loc = manager.getLastKnownLocation(provider)
+                if (loc != null && (best == null || loc.time > best.time)) best = loc
+            } catch (e: SecurityException) {
+                // Permission revoked between check and read.
+            }
+        }
+        if (best != null && System.currentTimeMillis() - best.time < 10 * 60 * 1000) {
+            locationCallbackPending = false
+            deliverLocation(best)
+            return
+        }
+        if (providers.isEmpty()) {
+            locationCallbackPending = false
+            jsCallback("onLocationError", "Location is turned off on this phone")
+            return
+        }
+        val handler = Handler(Looper.getMainLooper())
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                handler.removeCallbacksAndMessages(null)
+                try { manager.removeUpdates(this) } catch (e: Exception) { }
+                if (locationCallbackPending) {
+                    locationCallbackPending = false
+                    deliverLocation(location)
+                }
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+        }
+        try {
+            @Suppress("MissingPermission")
+            manager.requestLocationUpdates(providers.first(), 0L, 0f, listener, Looper.getMainLooper())
+        } catch (e: Exception) {
+            locationCallbackPending = false
+            if (best != null) deliverLocation(best)
+            else jsCallback("onLocationError", "Could not get your location")
+            return
+        }
+        handler.postDelayed({
+            try { manager.removeUpdates(listener) } catch (e: Exception) { }
+            if (locationCallbackPending) {
+                locationCallbackPending = false
+                if (best != null) deliverLocation(best)
+                else jsCallback("onLocationError", "Could not get your location in time")
+            }
+        }, 15_000)
+    }
+
+    private fun deliverLocation(location: Location) {
+        webView.evaluateJavascript(
+            "window.onNativeLocation && window.onNativeLocation(${location.latitude}, ${location.longitude})",
+            null
+        )
+    }
+
+    inner class NativeBridge {
+
+        @JavascriptInterface
+        fun setReminder(enabled: Boolean, hour: Int, minute: Int) {
+            runOnUiThread {
+                ReminderScheduler.save(this@MainActivity, enabled, hour, minute)
+                if (enabled) {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        requestPermissions(
+                            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                            NOTIFICATION_REQUEST
+                        )
+                    }
+                    ReminderScheduler.schedule(this@MainActivity)
+                } else {
+                    ReminderScheduler.cancel(this@MainActivity)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun exportPdf() {
+            runOnUiThread {
+                val printManager = getSystemService(PRINT_SERVICE) as PrintManager
+                val adapter = webView.createPrintDocumentAdapter("Inkbound")
+                val attributes = PrintAttributes.Builder()
+                    .setMediaSize(PrintAttributes.MediaSize.ISO_A5)
+                    .setResolution(PrintAttributes.Resolution("inkbound", "inkbound", 300, 300))
+                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                    .build()
+                printManager.print("Inkbound", adapter, attributes)
+            }
+        }
+
+        @JavascriptInterface
+        fun exportBackup(json: String) {
+            runOnUiThread {
+                pendingBackupJson = json
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, "inkbound-backup.json")
+                }
+                try {
+                    startActivityForResult(intent, BACKUP_CREATE_REQUEST)
+                } catch (e: Exception) {
+                    pendingBackupJson = null
+                    jsCallback("onBackupError", "No app found to save the backup file")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun importBackup() {
+            runOnUiThread {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(
+                        Intent.EXTRA_MIME_TYPES,
+                        arrayOf("application/json", "text/plain", "application/octet-stream")
+                    )
+                }
+                try {
+                    startActivityForResult(intent, BACKUP_OPEN_REQUEST)
+                } catch (e: Exception) {
+                    jsCallback("onBackupError", "No app found to open the backup file")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun requestLocation() {
+            runOnUiThread {
+                locationCallbackPending = true
+                val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                if (fine == PackageManager.PERMISSION_GRANTED ||
+                    coarse == PackageManager.PERMISSION_GRANTED
+                ) {
+                    fetchLocation()
+                } else {
+                    requestPermissions(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        ),
+                        LOCATION_REQUEST
+                    )
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val FILE_CHOOSER_REQUEST = 1001
+        private const val NOTIFICATION_REQUEST = 1002
+        private const val BACKUP_CREATE_REQUEST = 1003
+        private const val BACKUP_OPEN_REQUEST = 1004
+        private const val LOCATION_REQUEST = 1005
+    }
+}
