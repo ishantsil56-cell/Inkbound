@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
+import android.content.ContentValues
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.JavascriptInterface
@@ -28,6 +30,7 @@ class MainActivity : Activity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingBackupJson: String? = null
     private var locationCallbackPending = false
+    private var pendingCameraUri: Uri? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,22 +63,56 @@ class MainActivity : Activity() {
             ): Boolean {
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
                 this@MainActivity.filePathCallback = filePathCallback
+                pendingCameraUri = null
                 val acceptTypes = fileChooserParams?.acceptTypes?.filter { it.isNotBlank() }
                 val wantsImages = acceptTypes.isNullOrEmpty() ||
                     acceptTypes.any { it.startsWith("image") }
-                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                val allowMultiple =
+                    fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+                // ACTION_OPEN_DOCUMENT is the reliable picker on modern
+                // Samsung/Android: real gallery + files, multiple select,
+                // and a read grant the WebView can actually open.
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = if (wantsImages) "image/*" else "*/*"
-                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, allowMultiple)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                val chooser = Intent.createChooser(intent, "Choose a photo")
+                // Offer the camera too (API 29+: insert into MediaStore,
+                // no storage permission or FileProvider needed).
+                if (wantsImages && Build.VERSION.SDK_INT >= 29) {
+                    try {
+                        val values = ContentValues().apply {
+                            put(MediaStore.Images.Media.DISPLAY_NAME,
+                                "inkbound-${System.currentTimeMillis()}.jpg")
+                            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                        }
+                        val cameraUri = contentResolver.insert(
+                            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values
+                        )
+                        if (cameraUri != null) {
+                            pendingCameraUri = cameraUri
+                            val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                                putExtra(MediaStore.EXTRA_OUTPUT, cameraUri)
+                                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            chooser.putExtra(
+                                Intent.EXTRA_INITIAL_INTENTS,
+                                arrayOf<Intent>(cameraIntent)
+                            )
+                        }
+                    } catch (e: Exception) {
+                        pendingCameraUri = null
+                    }
                 }
                 return try {
-                    startActivityForResult(
-                        Intent.createChooser(intent, "Choose a photo"),
-                        FILE_CHOOSER_REQUEST
-                    )
+                    startActivityForResult(chooser, FILE_CHOOSER_REQUEST)
                     true
                 } catch (e: Exception) {
                     this@MainActivity.filePathCallback = null
+                    pendingCameraUri = null
                     false
                 }
             }
@@ -109,6 +146,28 @@ class MainActivity : Activity() {
                         }
                     }
                 }
+                if (uris.isEmpty() && resultCode == RESULT_OK) {
+                    // Camera capture returns no data; the photo is at the
+                    // MediaStore Uri we prepared. Only use it if bytes landed.
+                    val cam = pendingCameraUri
+                    if (cam != null) {
+                        try {
+                            val size = contentResolver.openAssetFileDescriptor(cam, "r")
+                                ?.use { it.length } ?: 0L
+                            if (size > 0) uris.add(cam)
+                            else contentResolver.delete(cam, null, null)
+                        } catch (e: Exception) {
+                            try { contentResolver.delete(cam, null, null) } catch (_: Exception) { }
+                        }
+                    }
+                } else {
+                    // Cancelled, or gallery chosen: drop the empty camera
+                    // placeholder so no blank photo lands in the gallery.
+                    pendingCameraUri?.let {
+                        try { contentResolver.delete(it, null, null) } catch (_: Exception) { }
+                    }
+                }
+                pendingCameraUri = null
                 filePathCallback?.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
                 filePathCallback = null
             }
