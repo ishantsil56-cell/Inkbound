@@ -131,7 +131,7 @@
             </button>
           </div>
           <button id="map-info" class="map-round-btn map-info-btn" type="button" aria-label="Map data credits" title="Map data credits">i</button>
-          <div id="map-attribution" class="map-attribution" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></div>
+          <div id="map-attribution" class="map-attribution" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
           <div id="map-fallback" class="map-fallback" hidden></div>
         </div>
         <p class="map-caption">Pinch to zoom, drag to wander. Tap a pin for its story — every pin sits at its exact coordinates. The map drawing needs internet; your pins are kept in the diary either way.</p>
@@ -309,7 +309,7 @@
     <label class="bar-btn" for="photo-input" aria-label="Attach photos">
       <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg>
     </label>
-    <input id="photo-input" type="file" accept="image/*" multiple hidden>
+    <input id="photo-input" class="file-input-hidden" type="file" accept="image/*" multiple>
     <button id="btn-seal-mini" class="bar-seal" aria-label="Seal entry"><img src="img/seal.webp" alt=""></button>
   </div>
 </section>
@@ -347,7 +347,7 @@
     <label class="field-label">Photos</label>
     <div id="plan-photos" class="photo-grid"></div>
     <label class="btn-ghost file-btn icon-label" for="plan-photo-input"><span data-icon="camera"></span>Add photos</label>
-    <input id="plan-photo-input" type="file" accept="image/*" multiple hidden>
+    <input id="plan-photo-input" class="file-input-hidden" type="file" accept="image/*" multiple>
     <button id="btn-plan-save" class="btn-wide" style="margin-top:22px">Save plan</button>
   </div>
 </section>

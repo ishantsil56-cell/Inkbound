@@ -567,14 +567,7 @@ function entryCard(e) {
   }
   var title = e.title && e.title.trim() ? e.title : 'Untitled page';
   var preview = (e.body || '').trim().replace(/\s+/g, ' ');
-  var thumbs = '';
-  if (e.photos.length) {
-    thumbs = '<span class="thumb-strip">' + e.photos.slice(0, 3).map(function (p) {
-      return '<img src="' + esc(p.src) + '" alt="">';
-    }).join('') +
-    (e.photos.length > 3 ? '<span class="thumb-more">+' + (e.photos.length - 3) + '</span>' : '') +
-    '</span>';
-  }
+  var thumbs = e.photos.length ? photoFrameHTML(e.photos, { compact: true }) : '';
   var tags = e.tags.length
     ? '<span class="tag-row">' + e.tags.map(function (t) {
         return '<button class="tag-chip" data-tag="' + esc(t) + '">#' + esc(t) + '</button>';
@@ -689,46 +682,128 @@ function openEntry(id) {
 function downscalePhoto(file) {
   return new Promise(function (resolve) {
     if (!file) { resolve(null); return; }
+    var done = false;
+    function finish(v) { if (!done) { done = true; resolve(v); } }
+    setTimeout(function () { finish(null); }, 20000);
     var reader = new FileReader();
-    reader.onerror = function () { resolve(null); };
+    reader.onerror = function () { finish(null); };
     reader.onload = function () {
       var img = new Image();
-      img.onerror = function () { resolve(null); };
+      img.onerror = function () { finish(null); };
       img.onload = function () {
-        var max = 900;
-        var scale = Math.min(1, max / Math.max(img.width, img.height));
-        var canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var max = 1400;
+          var scale = Math.min(1, max / Math.max(w, h));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(w * scale));
+          canvas.height = Math.max(1, Math.round(h * scale));
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#f7ecd4';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          finish(canvas.toDataURL('image/jpeg', 0.8));
+        } catch (e) { finish(null); }
       };
       img.src = reader.result;
     };
-    reader.readAsDataURL(file);
+    try { reader.readAsDataURL(file); } catch (e) { finish(null); }
   });
 }
 function addPhotosTo(list, files, onDone) {
+  /* Copy the FileList FIRST: it is live, and clearing the input's
+     value empties it — that was why uploads silently did nothing. */
   var chosen = Array.prototype.slice.call(files || []);
   if (!chosen.length) { onDone(); return; }
   var room = MAX_PHOTOS - list.length;
   if (room <= 0) { toast('A page holds at most ' + MAX_PHOTOS + ' photos'); onDone(); return; }
   if (chosen.length > room) toast('Only the first ' + room + ' photo(s) fit on this page');
   chosen = chosen.slice(0, room);
+  toast(chosen.length === 1 ? 'Adding your photo…' : 'Adding ' + chosen.length + ' photos…');
+  var added = 0, failed = 0;
   var chain = Promise.resolve();
   chosen.forEach(function (file) {
     chain = chain.then(function () {
       return downscalePhoto(file).then(function (src) {
-        if (src) list.push({ src: src, caption: '' });
+        if (src) { list.push({ src: src, caption: '' }); added++; }
+        else failed++;
       });
     });
   });
-  chain.then(onDone);
+  chain.then(function () {
+    if (added && !failed) toast(added === 1 ? 'Photo added' : added + ' photos added');
+    else if (added && failed) toast(added + ' added, ' + failed + ' could not be read');
+    else toast('That photo could not be read — try a JPG or PNG from your gallery');
+    onDone();
+  });
+}
+/* Framed collage for an entry's photos. Layout adapts to count:
+   1 full, 2 side by side, 3 = 1 large + 2 stacked, 4 = 2x2,
+   5+ = grid of 4 with a +N veil on the last cell. */
+function photoFrameHTML(photos, opts) {
+  opts = opts || {};
+  var n = photos.length;
+  if (!n) return '';
+  var shown = photos.slice(0, n > 4 ? 4 : n);
+  var cells = shown.map(function (p, i) {
+    var veil = (n > 4 && i === 3)
+      ? '<span class="frame-more">+' + (n - 4) + ' more</span>' : '';
+    var cap = (!opts.compact && p.caption)
+      ? '<span class="frame-cap">' + esc(p.caption) + '</span>' : '';
+    return '<span class="frame-cell" data-frame-photo="' + i + '">' +
+      '<img src="' + esc(p.src) + '" alt="">' + veil + cap + '</span>';
+  }).join('');
+  return '<span class="photo-frame frame-' + Math.min(n, 5) +
+    (opts.compact ? ' frame-compact' : '') + '">' + cells + '</span>';
+}
+function wirePhotoFrame(container, photos) {
+  if (!container) return;
+  container.querySelectorAll('[data-frame-photo]').forEach(function (cell) {
+    cell.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      openPhotoViewer(photos, +cell.dataset.framePhoto);
+    });
+  });
+}
+/* Full-screen photo viewer with captions and prev/next. */
+function openPhotoViewer(photos, index) {
+  var old = document.getElementById('photo-viewer');
+  if (old) old.remove();
+  var i = Math.max(0, Math.min(index || 0, photos.length - 1));
+  var box = document.createElement('div');
+  box.id = 'photo-viewer';
+  box.className = 'photo-viewer';
+  function draw() {
+    var p = photos[i];
+    box.innerHTML =
+      '<button class="viewer-close" aria-label="Close photo">' + icon('x') + '</button>' +
+      '<figure class="viewer-figure"><img src="' + esc(p.src) + '" alt="">' +
+      (p.caption ? '<figcaption>' + esc(p.caption) + '</figcaption>' : '') + '</figure>' +
+      (photos.length > 1
+        ? '<div class="viewer-nav"><button class="viewer-prev" aria-label="Previous photo">‹</button>' +
+          '<span class="viewer-count">' + (i + 1) + ' of ' + photos.length + '</span>' +
+          '<button class="viewer-next" aria-label="Next photo">›</button></div>'
+        : '');
+    box.querySelector('.viewer-close').addEventListener('click', close);
+    var prev = box.querySelector('.viewer-prev');
+    var next = box.querySelector('.viewer-next');
+    if (prev) prev.addEventListener('click', function (ev) {
+      ev.stopPropagation(); i = (i - 1 + photos.length) % photos.length; draw();
+    });
+    if (next) next.addEventListener('click', function (ev) {
+      ev.stopPropagation(); i = (i + 1) % photos.length; draw();
+    });
+  }
+  function close() { box.remove(); }
+  box.addEventListener('click', function (ev) { if (ev.target === box) close(); });
+  draw();
+  document.body.appendChild(box);
 }
 function photoGridHTML(photos, kind) {
   return photos.map(function (p, i) {
     return '<div class="photo-cell">' +
-      '<img src="' + esc(p.src) + '" alt="">' +
+      '<span class="photo-cell-frame" data-frame-photo="' + i + '">' +
+      '<img src="' + esc(p.src) + '" alt=""></span>' +
       '<input type="text" placeholder="Caption…" value="' + esc(p.caption) + '" ' +
         'data-caption="' + kind + ':' + i + '" autocomplete="off">' +
       '<button class="photo-remove" data-remove-photo="' + kind + ':' + i + '">Remove photo</button>' +
@@ -827,7 +902,9 @@ function renderMoodPicker() {
 }
 function renderEditorPhotos() {
   var box = $('editor-photos');
-  box.innerHTML = photoGridHTML(ed.photos, 'entry');
+  box.innerHTML = (ed.photos.length > 1 ? photoFrameHTML(ed.photos, {}) : '') +
+    photoGridHTML(ed.photos, 'entry');
+  wirePhotoFrame(box, ed.photos);
   box.querySelectorAll('[data-caption]').forEach(function (input) {
     input.addEventListener('input', function () {
       var i = +input.dataset.caption.split(':')[1];
@@ -1208,10 +1285,9 @@ function renderReadPage() {
       unlockEntry(e).then(function (ok) { if (ok) renderReadPage(); });
     });
   } else {
-    var photos = e.photos.map(function (p) {
-      return '<figure class="read-photo"><img src="' + esc(p.src) + '" alt="">' +
-        (p.caption ? '<figcaption>' + esc(p.caption) + '</figcaption>' : '') + '</figure>';
-    }).join('');
+    var photos = e.photos.length
+      ? '<div class="read-photos">' + photoFrameHTML(e.photos, {}) + '</div>'
+      : '';
     var tags = e.tags.length
       ? '<div class="read-tags">' + e.tags.map(function (t) {
           return '<span class="tag-chip">#' + esc(t) + '</span>';
@@ -1224,6 +1300,7 @@ function renderReadPage() {
       '<div class="read-title">' + esc(e.title && e.title.trim() ? e.title : 'Untitled page') + '</div>' +
       '<div class="read-body">' + esc(e.body || '') + '</div>' +
       photos + tags;
+    wirePhotoFrame($('read-page'), e.photos);
   }
   $('read-page').scrollTop = 0;
 }
@@ -1325,7 +1402,9 @@ function renderPlanChecklist() {
 }
 function renderPlanPhotos() {
   var box = $('plan-photos');
-  box.innerHTML = photoGridHTML(planEd.photos, 'plan');
+  box.innerHTML = (planEd.photos.length > 1 ? photoFrameHTML(planEd.photos, {}) : '') +
+    photoGridHTML(planEd.photos, 'plan');
+  wirePhotoFrame(box, planEd.photos);
   box.querySelectorAll('[data-caption]').forEach(function (input) {
     input.addEventListener('input', function () {
       var i = +input.dataset.caption.split(':')[1];
@@ -1452,12 +1531,14 @@ function renderMapSection() {
         inertia: true
       }).setView([24, 30], 1);
       L.control.zoom({ position: 'topright' }).addTo(map);
-      /* Soft pastel basemap (light blue oceans, pale land, no labels),
-         matching the Muse diary map instead of heavy sepia. */
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
+      /* Free no-key basemap: OpenStreetMap standard tiles.
+         (CARTO Voyager now serves "API KEY REQUIRED" watermark tiles
+         without a key — seen on Sirius's phone 22 Dec 2026.)
+         A gentle pastel CSS filter on .leaflet-tile-pane keeps the
+         soft look: light oceans, pale land. */
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+        attribution: '&copy; OpenStreetMap contributors'
       }).addTo(map);
       /* Stop the page scroll stealing gestures that start on the map
          while touch-move is on. Non-passive so preventDefault works
@@ -1645,7 +1726,7 @@ function openPinForm(existing, preset) {
       (p.photo ? '<img class="modal-photo" src="' + esc(p.photo.src) + '" alt="">' : '') +
     '</div>' +
     '<label class="btn-ghost file-btn" for="pin-photo-input">' + icon('camera','ic-sm') + ' ' + (p.photo ? 'Change photo' : 'Add a photo') + '</label>' +
-    '<input id="pin-photo-input" type="file" accept="image/*" hidden>' +
+    '<input id="pin-photo-input" class="file-input-hidden" type="file" accept="image/*">' +
     '<input id="pin-caption" class="text-input" type="text" value="' + esc(p.photo ? p.photo.caption : '') +
       '" placeholder="Photo caption" autocomplete="off" style="margin-top:10px">';
   var promise = showModal({
@@ -1662,7 +1743,7 @@ function openPinForm(existing, preset) {
       photoInput.value = '';
       if (!file) return;
       downscalePhoto(file).then(function (src) {
-        if (!src) return;
+        if (!src) { toast('That photo could not be read — try a JPG or PNG'); return; }
         p.photo = { src: src, caption: ($('pin-caption') || {}).value || '' };
         var prev = $('pin-photo-preview');
         if (prev) prev.innerHTML = '<img class="modal-photo" src="' + esc(src) + '" alt="">';
@@ -2083,7 +2164,7 @@ function wire() {
   $('editor-tags').addEventListener('input', queueSave);
   $('editor-text').addEventListener('input', function () { updateWordCount(); queueSave(); });
   $('photo-input').addEventListener('change', function (ev) {
-    var files = ev.target.files;
+    var files = Array.prototype.slice.call(ev.target.files || []);
     ev.target.value = '';
     addPhotosTo(ed.photos, files, function () {
       renderEditorPhotos();
@@ -2146,7 +2227,7 @@ function wire() {
     if (ev.key === 'Enter') { ev.preventDefault(); addChecklistItem(); }
   });
   $('plan-photo-input').addEventListener('change', function (ev) {
-    var files = ev.target.files;
+    var files = Array.prototype.slice.call(ev.target.files || []);
     ev.target.value = '';
     addPhotosTo(planEd.photos, files, renderPlanPhotos);
   });

@@ -835,8 +835,8 @@ body.dark .count-medallion.want{background:rgba(23,17,11,.7);border-color:var(--
   -webkit-touch-callout:none;
 }
 .map-box.touch-off .map,.map-box.touch-off .leaflet-container{touch-action:pan-y}
-.leaflet-tile-pane{filter:saturate(.92) brightness(1.03) contrast(.98)}
-body.dark .leaflet-tile-pane{filter:saturate(.75) brightness(.68) contrast(1.02)}
+.leaflet-tile-pane{filter:saturate(.52) brightness(1.07) contrast(.92) sepia(.16)}
+body.dark .leaflet-tile-pane{filter:saturate(.45) brightness(.66) contrast(.98) sepia(.2)}
 .map-legend-pill{
   position:absolute;top:14px;left:14px;z-index:800;pointer-events:none;
   display:flex;gap:16px;align-items:center;
@@ -913,3 +913,66 @@ body.dark .pin-kind-btn{color:var(--gold-soft)}
   background:rgba(250,243,224,.95);color:#22356e;
   border:2px solid #22356e;box-shadow:0 4px 12px rgba(30,45,70,.35);
 }
+
+/* ================= photo frame (collage) + viewer ================= */
+.file-input-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.photo-frame{
+  display:grid;gap:4px;margin:14px 0;padding:7px;border-radius:14px;
+  background:linear-gradient(160deg,var(--card),transparent),var(--card);
+  border:1.5px solid var(--gold);
+  box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px var(--line),0 4px 14px rgba(74,44,20,.16);
+  overflow:hidden;
+}
+body.dark .photo-frame{box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px var(--line),0 4px 14px rgba(0,0,0,.5)}
+.frame-cell{position:relative;display:block;overflow:hidden;border-radius:8px;cursor:pointer;min-height:0}
+.frame-cell img{width:100%;height:100%;object-fit:cover;display:block}
+.frame-1{grid-template-columns:1fr}
+.frame-1 .frame-cell{aspect-ratio:4/3}
+.frame-2{grid-template-columns:1fr 1fr}
+.frame-2 .frame-cell{aspect-ratio:3/4}
+.frame-3{grid-template-columns:1.6fr 1fr;grid-template-rows:1fr 1fr}
+.frame-3 .frame-cell:first-child{grid-row:1/3}
+.frame-3 .frame-cell{aspect-ratio:auto}
+.frame-3{aspect-ratio:4/3}
+.frame-4,.frame-5{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:1}
+.frame-more{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(24,10,6,.58);color:#f3e2bb;font-family:'Cormorant Garamond',serif;
+  font-weight:600;font-size:22px;letter-spacing:.04em;
+}
+.frame-cap{
+  position:absolute;left:0;right:0;bottom:0;padding:18px 10px 7px;text-align:left;
+  background:linear-gradient(transparent,rgba(20,8,6,.78));color:#f3e2bb;
+  font-family:'Caveat',cursive;font-size:19px;line-height:1.25;
+}
+.photo-frame.frame-compact{margin:10px 0 2px;padding:5px;border-radius:12px;max-width:300px}
+.frame-compact.frame-1 .frame-cell{aspect-ratio:16/10}
+.frame-compact.frame-2 .frame-cell{aspect-ratio:1}
+.frame-compact.frame-3{aspect-ratio:16/10}
+.frame-compact.frame-4,.frame-compact.frame-5{aspect-ratio:16/11}
+.frame-compact .frame-more{font-size:17px}
+.photo-grid>.photo-frame{grid-column:1/-1;margin:0}
+.photo-cell-frame{display:block;border-radius:9px;overflow:hidden;cursor:pointer;
+  border:1px solid var(--line);box-shadow:inset 0 0 0 2px var(--card)}
+.read-photos{margin:18px 0}
+.read-photos .photo-frame{margin:0}
+.photo-viewer{
+  position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;padding:22px;
+  background:rgba(14,7,5,.94);animation:fadeIn .25s var(--ease);
+}
+.viewer-figure{margin:0;text-align:center;max-width:100%}
+.viewer-figure img{
+  max-width:100%;max-height:74vh;object-fit:contain;border-radius:12px;
+  border:1.5px solid var(--gold);box-shadow:0 10px 34px rgba(0,0,0,.6);
+}
+.viewer-figure figcaption{font-family:'Caveat',cursive;font-size:23px;color:#f3e2bb;margin-top:10px}
+.viewer-close{
+  position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;
+  width:42px;height:42px;border-radius:50%;border:1px solid var(--gold);
+  color:#f3e2bb;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);
+}
+.viewer-close svg{width:20px;height:20px}
+.viewer-nav{display:flex;align-items:center;gap:20px;color:#f3e2bb}
+.viewer-nav button{font-size:34px;line-height:1;color:#f3e2bb;padding:4px 14px}
+.viewer-count{font-family:'Cormorant Garamond',serif;font-size:17px;letter-spacing:.06em}
