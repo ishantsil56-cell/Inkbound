@@ -29,6 +29,7 @@ body[data-theme="hufflepuff"]{
   --cover-tint:rgba(122,84,16,.45); --seal-filter:hue-rotate(32deg) saturate(1.15);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important} /* .map-fallback display:flex was overriding hidden: invisible overlay ate all map touches */
 html,body{margin:0;height:100%}
 body{
   font-family:'EB Garamond',Georgia,serif;color:var(--ink);
@@ -55,7 +56,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 }
 
 /* ================= COVER : plain leather ================= */
-.cover{background:#4a0e14 url('img/leather.webp') center/cover;overflow:hidden}
+.cover{background:#1c1d34 url('img/leather.webp') center/cover;overflow:hidden}
 .cover-tint{position:absolute;inset:0;background:var(--cover-tint);mix-blend-mode:multiply;pointer-events:none}
 .cover-light{
   position:absolute;inset:-20%;pointer-events:none;
@@ -355,6 +356,13 @@ body:not(.dark) .profile-crest{filter:brightness(.55) sepia(.6) saturate(2.2) hu
 .switch.on span{left:27px}
 #reminder-time{font-size:17px;background:none;border:1px solid var(--line);border-radius:10px;padding:7px 10px}
 .profile-note{color:var(--ink-soft);font-size:15px;text-align:center;margin:14px 8px 0;line-height:1.5}
+.dev-block{padding:6px 16px}
+.dev-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+.dev-row:last-child{border-bottom:none}
+.dev-label{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);flex:none}
+.dev-value{font-size:16.5px;font-weight:600;text-align:right;word-break:break-all}
+a.dev-link .dev-value{color:var(--accent);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px}
+a.dev-link:active{opacity:.65}
 .theme-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .theme-tile{
   border-radius:14px;padding:14px 4px 10px;text-align:center;color:#f3e2bb;
@@ -976,3 +984,10 @@ body.dark .photo-frame{box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px va
 .viewer-nav{display:flex;align-items:center;gap:20px;color:#f3e2bb}
 .viewer-nav button{font-size:34px;line-height:1;color:#f3e2bb;padding:4px 14px}
 .viewer-count{font-family:'Cormorant Garamond',serif;font-size:17px;letter-spacing:.06em}
+
+/* map touch structural fixes v2.6 */
+.map-fallback{pointer-events:none}
+.map-fallback:not([hidden]){pointer-events:auto}
+.leaflet-container,.leaflet-pane,.leaflet-tile-pane,.leaflet-overlay-pane,.leaflet-marker-pane{touch-action:none}
+.map-box.touch-off .leaflet-container,.map-box.touch-off .leaflet-pane{touch-action:pan-y}
+.map-legend-pill{pointer-events:none}

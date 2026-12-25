@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Inkbound</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-theme="gryffindor">
@@ -173,6 +174,12 @@
         <div id="profile-name" class="profile-name name-script">Sirius</div>
         <div class="profile-sub">Keeper of Inkbound since MMXXVI</div>
       </div>
+      <div class="card-block">
+        <div class="card-block-title">Your name</div>
+        <input id="owner-name-input" class="text-input" type="text" maxlength="40"
+               placeholder="Sirius" autocomplete="off">
+        <p class="profile-note" style="margin-top:2px">Shown on your profile and in your printed book. Saved only on this phone.</p>
+      </div>
 
       <h3 class="section-heading">Appearance</h3>
       <div class="setting-row">
@@ -243,6 +250,14 @@
       <div id="bin-list"></div>
 
       <p class="profile-note">Your entries live only on this phone, inside Inkbound.</p>
+
+      <h3 class="section-heading">About the Developer</h3>
+      <div class="card-block dev-block">
+        <div class="dev-row"><span class="dev-label">Developer</span><span class="dev-value">Ishant Sil</span></div>
+        <a class="dev-row dev-link" href="mailto:ishantsil56@gmail.com"><span class="dev-label">Email</span><span class="dev-value">ishantsil56@gmail.com</span></a>
+        <a class="dev-row dev-link" href="https://www.instagram.com/authorofthedark5050/"><span class="dev-label">Instagram</span><span class="dev-value">@authorofthedark5050</span></a>
+        <div class="dev-row"><span class="dev-label">Version</span><span class="dev-value">Inkbound 2.7</span></div>
+      </div>
     </div>
   </div>
 
@@ -373,6 +388,7 @@
 <div id="toast" class="toast" hidden></div>
 <div id="print-area"></div>
 
+<script src="leaflet/leaflet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

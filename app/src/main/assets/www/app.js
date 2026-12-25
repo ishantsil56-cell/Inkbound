@@ -147,7 +147,7 @@ function defaultSettings() {
   return {
     theme: 'gryffindor', dark: false, fontSize: 'm',
     reminder: false, reminderTime: '21:00',
-    nameStyle: 'script', crest: 'moon',
+    nameStyle: 'script', crest: 'moon', ownerName: 'Sirius',
     motto: 'The ink remembers what the heart cannot say.'
   };
 }
@@ -156,6 +156,10 @@ var entries = state.entries;
 var expeditions = state.expeditions;
 var places = state.places;
 var settings = state.settings;
+function ownerName() {
+  var n = (settings.ownerName || '').trim();
+  return n || 'Sirius';
+}
 
 function loadState() {
   var fallback = { entries: [], expeditions: [], places: [], settings: defaultSettings() };
@@ -620,7 +624,7 @@ function renderEntries() {
     listBox.innerHTML = '<div class="empty"><img src="img/sprig.webp" alt="">' +
       (anyFilter
         ? '<h3>No page matches that</h3><p>Try another word, or loosen the filters above.</p>'
-        : '<h3>Your diary awaits, Sirius</h3><p>Every great journal begins with a single honest page. Ink your first one.</p>' +
+        : '<h3>Your diary awaits, ' + esc(ownerName()) + '</h3><p>Every great journal begins with a single honest page. Ink your first one.</p>' +
           '<button class="btn-wide" id="empty-first">Write your first page</button>') +
       '</div>';
     var first = $('empty-first');
@@ -1468,8 +1472,7 @@ function deletePlan() {
 }
 
 /* ---------------- expedition: world map ----------------
-   Leaflet + OpenStreetMap tiles are loaded from CDN only when the map
-   is first opened, so the rest of Inkbound works fully offline.
+   Leaflet is bundled locally (leaflet/); only OSM tiles need internet.
    If the load fails, a fallback message shows and the pin list below
    keeps working in full. */
 var leafletState = 'idle'; /* idle | loading | ready | failed */
@@ -1479,6 +1482,7 @@ var mapTouchMove = true; /* default ON: one finger drags the map, pinch zooms.
                             Toggle off to lock the map and scroll the page. */
 var pendingPinKind = 'visited';
 function ensureLeaflet(cb) {
+  if (window.L) { leafletState = 'ready'; cb(true); return; }
   if (leafletState === 'ready') { cb(true); return; }
   if (leafletState === 'failed') { cb(false); return; }
   if (leafletState === 'loading') {
@@ -1490,10 +1494,10 @@ function ensureLeaflet(cb) {
   leafletState = 'loading';
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  css.href = 'leaflet/leaflet.css';
   document.head.appendChild(css);
   var script = document.createElement('script');
-  script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  script.src = 'leaflet/leaflet.js';
   script.onload = function () {
     leafletState = window.L ? 'ready' : 'failed';
     cb(leafletState === 'ready');
@@ -1544,12 +1548,21 @@ function renderMapSection() {
          while touch-move is on. Non-passive so preventDefault works
          in the Android WebView. */
       var mapEl = $('map');
+      function nativeTouch(on) {
+        try {
+          if (window.DiaryNative && DiaryNative.setMapTouch)
+            DiaryNative.setMapTouch(!!on);
+        } catch (e) {}
+      }
+      mapEl.addEventListener('touchstart', function (ev) {
+        if (mapTouchMove) { nativeTouch(true); ev.stopPropagation(); }
+      }, { passive: true });
       mapEl.addEventListener('touchmove', function (ev) {
         if (mapTouchMove) ev.preventDefault();
       }, { passive: false });
-      mapEl.addEventListener('touchstart', function (ev) {
-        if (mapTouchMove) ev.stopPropagation();
-      }, { passive: true });
+      ['touchend','touchcancel'].forEach(function (t) {
+        mapEl.addEventListener(t, function () { nativeTouch(false); }, { passive: true });
+      });
       applyMapTouch();
     }
     /* Sirius: every reopen = full zoomed-out world view, like his
@@ -1852,6 +1865,10 @@ function applySettings() {
 function renderProfile() {
   $('profile-crest').innerHTML = crestHTML(true);
   $('profile-name').className = 'profile-name name-' + settings.nameStyle;
+  $('profile-name').textContent = ownerName();
+  if (document.activeElement !== $('owner-name-input')) {
+    $('owner-name-input').value = settings.ownerName || '';
+  }
   var dark = $('toggle-dark');
   dark.classList.toggle('on', !!settings.dark);
   dark.setAttribute('aria-checked', String(!!settings.dark));
@@ -2089,7 +2106,7 @@ function exportPdf() {
   var html = '<div class="print-cover"><h1>Inkbound</h1>' +
     '<div class="p-sub">A PERSONAL JOURNAL</div>' +
     (settings.motto ? '<div class="p-motto">“' + esc(settings.motto) + '”</div>' : '') +
-    '<div class="p-owner">Kept by Sirius · Est. MMXXVI</div></div>';
+    '<div class="p-owner">Kept by ' + esc(ownerName()) + ' · Est. MMXXVI</div></div>';
   var lastMonth = '';
   printable.forEach(function (e) {
     var mk = e.date.slice(0, 7);
@@ -2320,6 +2337,11 @@ function wire() {
       renderCover();
       renderProfile();
     });
+  });
+  $('owner-name-input').addEventListener('input', function (ev) {
+    settings.ownerName = ev.target.value;
+    save();
+    $('profile-name').textContent = ownerName();
   });
   $('motto-input').addEventListener('input', function (ev) {
     settings.motto = ev.target.value;
