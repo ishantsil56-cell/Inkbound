@@ -334,10 +334,26 @@ function confirmModal(title, text, confirmLabel, danger) {
 
 /* ---------------- navigation ---------------- */
 var currentPage = 'entries';
+var currentScreen = 'screen-cover';
+/* Full-screen edge to edge: cover = navy leather bars + light icons;
+   every inner screen = parchment bars + dark icons (candlelight dark
+   mode = its near-black, light icons), so no strip shows top/bottom.
+   #F4E9D3 is the sampled dominant colour of img/parchment.webp. */
+function syncBars() {
+  var onCover = currentScreen === 'screen-cover';
+  document.body.classList.toggle('on-cover', onCover);
+  var hex = onCover ? '#1C1D34' : (settings.dark ? '#0C0906' : '#F4E9D3');
+  var darkIcons = !onCover && !settings.dark;
+  document.documentElement.style.background = hex;
+  var n = native();
+  if (n && n.setBarColor) n.setBarColor(hex, darkIcons);
+}
 function showScreen(id) {
+  currentScreen = id;
   ['screen-cover', 'screen-main', 'screen-editor', 'screen-plan', 'screen-reading'].forEach(function (s) {
     $(s).classList.toggle('active', s === id);
   });
+  syncBars();
   updateFab();
 }
 function showPage(page) {
@@ -1859,6 +1875,7 @@ function applySettings() {
   document.body.dataset.theme = settings.theme;
   document.body.dataset.crest = settings.crest;
   document.body.classList.toggle('dark', !!settings.dark);
+  if (typeof syncBars === 'function') syncBars();
   var sizes = { s: '22px', m: '26px', l: '31px' };
   document.documentElement.style.setProperty('--body-font-size', sizes[settings.fontSize] || sizes.m);
 }
@@ -2374,6 +2391,7 @@ function addChecklistItem() {
 /* ---------------- init ---------------- */
 purgeBin();
 applySettings();
+syncBars();
 wire();
 hydrateIcons();
 renderCover();
