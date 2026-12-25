@@ -37,14 +37,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Navy bars matching the cover leather on every screen (the old
-        // burgundy theme colours showed as red strips top and bottom).
-        window.statusBarColor = Color.parseColor("#1C1D34")
-        window.navigationBarColor = Color.parseColor("#10101F")
-        window.decorView.systemUiVisibility =
-            window.decorView.systemUiVisibility and
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() and
-                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+        // Bars match the screen edge to edge: navy on the leather cover,
+        // parchment on every inner screen. JS calls DiaryNative.setBarColor
+        // on each screen switch; start navy because the cover shows first.
+        applyBars("#1C1D34", darkIcons = false)
         webView = WebView(this)
         webView.setBackgroundColor(Color.parseColor("#1C1D34"))
         webView.layoutParams = android.view.ViewGroup.LayoutParams(
@@ -265,6 +261,32 @@ class MainActivity : Activity() {
         }
     }
 
+    // Paint status + navigation bars (and window/WebView background, so
+    // no contrasting strip flashes at the edges) one colour, with dark
+    // icons on light parchment and light icons on navy/candlelight.
+    private fun applyBars(hex: String, darkIcons: Boolean) {
+        val color = try { Color.parseColor(hex) } catch (e: Exception) { return }
+        window.statusBarColor = color
+        window.navigationBarColor = color
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(color))
+        if (::webView.isInitialized) webView.setBackgroundColor(color)
+        var flags = window.decorView.systemUiVisibility
+        flags = if (darkIcons) {
+            flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        } else {
+            flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() and
+                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+        }
+        window.decorView.systemUiVisibility = flags
+        if (Build.VERSION.SDK_INT >= 30) {
+            val controller = window.insetsController
+            val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            controller?.setSystemBarsAppearance(if (darkIcons) mask else 0, mask)
+        }
+    }
+
     private fun jsCallback(name: String, arg: String?) {
         val script = if (arg == null) "window.$name && window.$name()"
         else "window.$name && window.$name(${JSONObject.quote(arg)})"
@@ -340,6 +362,11 @@ class MainActivity : Activity() {
     }
 
     inner class NativeBridge {
+
+        @JavascriptInterface
+        fun setBarColor(hex: String, darkIcons: Boolean) {
+            runOnUiThread { applyBars(hex, darkIcons) }
+        }
 
         @JavascriptInterface
         fun setMapTouch(active: Boolean) {
