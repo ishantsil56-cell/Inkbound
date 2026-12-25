@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.view.View
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -21,6 +23,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.webkit.WebResourceRequest
 import android.webkit.WebViewClient
 import org.json.JSONObject
 
@@ -34,7 +37,16 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Navy bars matching the cover leather on every screen (the old
+        // burgundy theme colours showed as red strips top and bottom).
+        window.statusBarColor = Color.parseColor("#1C1D34")
+        window.navigationBarColor = Color.parseColor("#10101F")
+        window.decorView.systemUiVisibility =
+            window.decorView.systemUiVisibility and
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() and
+                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
         webView = WebView(this)
+        webView.setBackgroundColor(Color.parseColor("#1C1D34"))
         webView.layoutParams = android.view.ViewGroup.LayoutParams(
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
             android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -54,7 +66,27 @@ class MainActivity : Activity() {
         // everything else works offline.
         @Suppress("DEPRECATION")
         settings.setGeolocationEnabled(true)
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            // Developer contact links (mailto / Instagram) open in the
+            // real apps instead of loading inside the diary WebView.
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                val url = request?.url?.toString() ?: return false
+                if (url.startsWith("mailto:") || url.startsWith("https://") ||
+                    url.startsWith("http://")
+                ) {
+                    return try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        true
+                    } catch (e: Exception) {
+                        true
+                    }
+                }
+                return false
+            }
+        }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,
@@ -308,6 +340,15 @@ class MainActivity : Activity() {
     }
 
     inner class NativeBridge {
+
+        @JavascriptInterface
+        fun setMapTouch(active: Boolean) {
+            // While a finger is on the map, stop any parent from
+            // intercepting the gesture so Leaflet drag/pinch gets it.
+            runOnUiThread {
+                webView.parent?.requestDisallowInterceptTouchEvent(active)
+            }
+        }
 
         @JavascriptInterface
         fun setReminder(enabled: Boolean, hour: Int, minute: Int) {
