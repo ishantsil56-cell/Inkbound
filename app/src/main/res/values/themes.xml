@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Navy sampled from the Ravenclaw leather cover (top corners #1C1D34).
-         Bars stay navy on every screen; light icons on top. -->
+    <!-- Initial bars: navy sampled from the Ravenclaw leather cover
+         (top corners #1C1D34), because the cover shows first. JS then
+         recolours bars per screen via DiaryNative.setBarColor:
+         parchment #F4E9D3 + dark icons on inner screens. -->
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#1C1D34</item>
         <item name="android:statusBarColor">#1C1D34</item>
-        <item name="android:navigationBarColor">#10101F</item>
+        <item name="android:navigationBarColor">#1C1D34</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>
