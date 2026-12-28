@@ -365,15 +365,62 @@ function syncBars() {
   var n = native();
   if (n && n.setBarColor) n.setBarColor(hex, darkIcons);
 }
+/* Directional screen/page transitions. Only transform/opacity
+   animate; the outgoing screen is pointer-events:none while it
+   fades under the incoming one and is removed right after, so
+   nothing invisible can eat touches (map included). */
+var SCREEN_DEPTH = { 'screen-cover': 0, 'screen-main': 1, 'screen-editor': 2, 'screen-plan': 2, 'screen-reading': 2 };
+var PAGE_ORDER = ['entries', 'calendar', 'reflect', 'expedition', 'profile'];
+var navTimer = null, leavingScreen = null, lastScreenNavAt = 0;
+function reducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function animateIn(el, cls, ms) {
+  if (!el || reducedMotion()) return;
+  el.classList.remove('seg-in', 'seg-fade', 'turn-next', 'turn-prev', 'nav-in');
+  void el.offsetWidth; /* restart the animation cleanly */
+  el.classList.add(cls);
+  clearTimeout(el._animTimer);
+  el._animTimer = setTimeout(function () { el.classList.remove(cls); }, ms || 300);
+}
 function showScreen(id) {
+  if (id === currentScreen && $(id).classList.contains('active')) {
+    syncBars(); updateFab(); return;
+  }
+  var from = currentScreen, dir = (SCREEN_DEPTH[id] >= SCREEN_DEPTH[from]) ? 'forward' : 'back';
   currentScreen = id;
+  lastScreenNavAt = Date.now();
+  /* Cancel any half-finished transition instantly. */
+  clearTimeout(navTimer);
+  if (leavingScreen) { leavingScreen.classList.remove('leaving'); leavingScreen = null; }
+  var outgoing = $(from), incoming = $(id);
+  if (document.activeElement && outgoing && outgoing.contains(document.activeElement)) {
+    document.activeElement.blur(); /* keyboard down with the old screen */
+  }
   ['screen-cover', 'screen-main', 'screen-editor', 'screen-plan', 'screen-reading'].forEach(function (s) {
-    $(s).classList.toggle('active', s === id);
+    if (s !== from && s !== id) $(s).classList.remove('active', 'leaving', 'nav-in');
   });
+  incoming.dataset.nav = dir;
+  incoming.classList.add('active');
+  if (outgoing && outgoing !== incoming && !reducedMotion()) {
+    outgoing.dataset.nav = dir;
+    outgoing.classList.remove('active', 'nav-in');
+    outgoing.classList.add('leaving');
+    leavingScreen = outgoing;
+    animateIn(incoming, 'nav-in', 320);
+    navTimer = setTimeout(function () {
+      outgoing.classList.remove('leaving');
+      if (leavingScreen === outgoing) leavingScreen = null;
+    }, 300);
+  } else {
+    if (outgoing) outgoing.classList.remove('active', 'leaving', 'nav-in');
+    animateIn(incoming, 'nav-in', 320);
+  }
   syncBars();
   updateFab();
 }
 function showPage(page) {
+  var prevPage = currentPage;
   currentPage = page;
   document.querySelectorAll('.page').forEach(function (p) {
     p.classList.toggle('active', p.id === 'page-' + page);
@@ -381,6 +428,17 @@ function showPage(page) {
   document.querySelectorAll('.tab').forEach(function (t) {
     t.classList.toggle('active', t.dataset.page === page);
   });
+  /* Slide in the direction of travel along the tab bar; skip when
+     this call rides on a screen transition (e.g. closing the
+     editor) so the two animations don't compound. */
+  if (prevPage !== page && Date.now() - lastScreenNavAt > 60) {
+    var el = $('page-' + page);
+    el.dataset.nav = PAGE_ORDER.indexOf(page) > PAGE_ORDER.indexOf(prevPage) ? 'right' : 'left';
+    /* The World Map page fades only: transforming the Leaflet
+       container's ancestor can offset its touch coordinates. */
+    if (page === 'expedition' && expView === 'map') animateIn(el, 'seg-fade', 300);
+    else animateIn(el, 'nav-in', 300);
+  }
   if (page === 'entries') renderEntries();
   if (page === 'calendar') renderCalendar();
   if (page === 'reflect') renderReflect();
@@ -1691,10 +1749,11 @@ function readStep(delta) {
   if (next < 0 || next >= readList.length) return;
   readIndex = next;
   renderReadPage();
+  animateIn($('read-page'), delta > 0 ? 'turn-next' : 'turn-prev', 320);
 }
 
 /* ---------------- expedition: plans ---------------- */
-var expView = 'plans';
+var expView = 'plans', lastExpView = 'plans';
 function renderExpedition() {
   $('exp-plans-tab').classList.toggle('active', expView === 'plans');
   $('exp-map-tab').classList.toggle('active', expView === 'map');
@@ -1702,6 +1761,13 @@ function renderExpedition() {
   $('exp-map').hidden = expView !== 'map';
   if (expView === 'plans') renderPlans();
   else renderMapSection();
+  if (expView !== lastExpView) {
+    /* Map fades only — a transform on the Leaflet container would
+       fight its pane coordinates and touch handling. */
+    animateIn($(expView === 'plans' ? 'exp-plans' : 'exp-map'),
+      expView === 'plans' ? 'seg-in' : 'seg-fade', 280);
+  }
+  lastExpView = expView;
 }
 function planProgress(p) {
   if (!p.checklist.length) return null;
@@ -2545,8 +2611,14 @@ function wire() {
 
   /* entries */
   $('search').addEventListener('input', renderEntries);
-  $('view-pages').addEventListener('click', function () { entriesView = 'pages'; renderEntries(); });
-  $('view-gallery').addEventListener('click', function () { entriesView = 'gallery'; renderEntries(); });
+  $('view-pages').addEventListener('click', function () {
+    if (entriesView === 'pages') return;
+    entriesView = 'pages'; renderEntries(); animateIn($('entries-list'), 'seg-in', 280);
+  });
+  $('view-gallery').addEventListener('click', function () {
+    if (entriesView === 'gallery') return;
+    entriesView = 'gallery'; renderEntries(); animateIn($('gallery-grid'), 'seg-in', 280);
+  });
 
   /* calendar */
   $('cal-prev').addEventListener('click', function () {

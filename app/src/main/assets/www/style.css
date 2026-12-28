@@ -46,16 +46,43 @@ body.dark{
 html{background:#f4e9d3}
 body.on-cover{background:#1c1d34}
 button{font-family:inherit;cursor:pointer;background:none;border:none;color:inherit}
-button{transition:transform .15s var(--ease)}
-button:active{transform:scale(.96)}
+button{transition:transform .18s var(--ease),background-color .18s var(--ease),color .18s var(--ease),opacity .18s var(--ease),box-shadow .18s var(--ease)}
+button:active{transform:scale(.97)}
 input,textarea,select{font-family:inherit;color:inherit}
 img{max-width:100%}
 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-.screen{position:fixed;inset:0;display:none;flex-direction:column}
-.screen.active{display:flex;animation:rise .38s var(--ease)}
+/* Screen changes: directional crossfade (transform/opacity only).
+   The outgoing screen stays painted under the incoming one for
+   ~280ms with pointer-events:none, then JS removes it — it can
+   never eat touches. Inner screens get a solid parchment ground
+   only while animating so the two screens don't show through
+   each other; classes are removed when the animation ends. */
+.screen{position:fixed;inset:0;display:none;flex-direction:column;z-index:0}
+.screen.active{display:flex;z-index:2}
+.screen.leaving{display:flex;z-index:1;pointer-events:none}
+.screen.nav-in,.screen.leaving{will-change:transform,opacity}
+.screen.nav-in:not(.cover),.screen.leaving:not(.cover){
+  background:#efe0c2 url('img/parchment.webp') center/cover;
+}
+body.dark .screen.nav-in:not(.cover),body.dark .screen.leaving:not(.cover){background:#0c0906}
+.screen.nav-in[data-nav="forward"]{animation:navFwd .28s var(--ease) both}
+.screen.nav-in[data-nav="back"]{animation:navBack .28s var(--ease) both}
+.screen.leaving[data-nav="forward"]{animation:navLeaveFwd .26s var(--ease) both}
+.screen.leaving[data-nav="back"]{animation:navLeaveBack .26s var(--ease) both}
+@keyframes navFwd{from{opacity:0;transform:translate3d(28px,8px,0) scale(.996)}to{opacity:1;transform:none}}
+@keyframes navBack{from{opacity:0;transform:translate3d(-28px,8px,0) scale(.996)}to{opacity:1;transform:none}}
+@keyframes navLeaveFwd{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(-18px,0,0) scale(.998)}}
+@keyframes navLeaveBack{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(18px,0,0) scale(.998)}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pageFromRight{from{opacity:0;transform:translate3d(24px,4px,0)}to{opacity:1;transform:none}}
+@keyframes pageFromLeft{from{opacity:0;transform:translate3d(-24px,4px,0)}to{opacity:1;transform:none}}
+@keyframes turnNext{from{opacity:0;transform:translate3d(34px,0,0) rotate(.35deg)}to{opacity:1;transform:none}}
+@keyframes turnPrev{from{opacity:0;transform:translate3d(-34px,0,0) rotate(-.35deg)}to{opacity:1;transform:none}}
+@keyframes segIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+.seg-in{animation:segIn .24s var(--ease) both}
+.seg-fade{animation:fadeIn .24s var(--ease) both}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -137,7 +164,9 @@ body:not(.dark) .top-crest{filter:brightness(.55) sepia(.6) saturate(2.2) hue-ro
 .icon-btn.ghost{visibility:hidden}
 .pages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overflow-x:hidden}
 .page{display:none;padding:6px 18px 30px}
-.page.active{display:block;animation:rise .32s var(--ease)}
+.page.active{display:block}
+.page.active.nav-in[data-nav="right"]{animation:pageFromRight .26s var(--ease) both}
+.page.active.nav-in[data-nav="left"]{animation:pageFromLeft .26s var(--ease) both}
 .page-heading{font-family:'Cormorant Garamond',serif;font-size:34px;margin:10px 0 16px}
 .section-heading{font-family:'Cormorant Garamond',serif;font-size:24px;margin:24px 0 10px}
 .section-note{color:var(--ink-soft);font-size:15px;margin:-4px 0 10px}
@@ -283,12 +312,14 @@ body:not(.dark) .empty img{filter:brightness(.6) sepia(.6) saturate(2)}
 .tab{
   flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
   font-size:12.5px;color:var(--ink-soft);padding:2px 0;min-width:0;
+  transition:color .22s var(--ease);
 }
-.tab svg{width:24px;height:24px;transition:transform .2s var(--ease)}
+.tab svg{width:24px;height:24px;transition:transform .24s var(--ease)}
+.tab span{transition:transform .24s var(--ease)}
 .tab.active{color:var(--accent);font-weight:600}
 body.dark .tab.active{color:var(--gold-soft)}
-.tab.active svg{transform:scale(1.22)}
-.tab.active span{transform:scale(1.08)}
+.tab.active svg{transform:scale(1.18) translateY(-1px)}
+.tab.active span{transform:scale(1.06)}
 
 /* calendar */
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}
@@ -605,8 +636,9 @@ select.text-input{appearance:none}
 .reading-top{position:relative;z-index:5}
 .read-page{
   flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 30px 24px;
-  animation:fadeIn .3s var(--ease);
 }
+.read-page.turn-next{animation:turnNext .28s var(--ease) both}
+.read-page.turn-prev{animation:turnPrev .28s var(--ease) both}
 .read-weekday{letter-spacing:.4em;text-indent:.4em;font-size:12px;color:var(--ink-soft);text-transform:uppercase;text-align:center}
 .read-date{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:32px;text-align:center;margin:4px 0 2px}
 .read-meta{text-align:center;color:var(--ink-soft);font-size:15px;margin-top:6px}
