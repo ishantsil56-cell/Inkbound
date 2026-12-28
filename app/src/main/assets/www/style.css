@@ -457,6 +457,65 @@ body.dark .mood-pick.selected{border-color:var(--gold)}
 }
 .bar-btn svg{width:23px;height:23px}
 .bar-seal{padding:0;border-radius:50%;flex:none}
+/* voice notes */
+.editor-voice{margin:14px 0;text-align:left}
+.voice-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
+.voice-head-title{display:inline-flex;align-items:center;gap:7px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+.voice-record-btn{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  font-size:15px;font-weight:600;flex:none;
+}
+.voice-record-btn.recording{border-color:#9c2b2b;color:#9c2b2b}
+body.dark .voice-record-btn.recording{border-color:#e08a8a;color:#e08a8a}
+.voice-empty{color:var(--ink-soft);font-size:15.5px;margin:0 2px;line-height:1.45}
+.voice-recording{
+  display:flex;align-items:center;gap:9px;background:var(--card);
+  border:1.5px solid #9c2b2b;border-radius:14px;padding:13px 15px;margin-bottom:10px;
+  font-size:16.5px;font-weight:600;color:#9c2b2b;
+}
+body.dark .voice-recording{border-color:#e08a8a;color:#e08a8a}
+.voice-rec-dot{
+  width:12px;height:12px;border-radius:50%;background:#c0392b;flex:none;
+  animation:voicePulse 1.1s ease-in-out infinite;
+}
+@keyframes voicePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.voice-rec-hint{font-weight:400;font-size:14px;color:var(--ink-soft);margin-left:auto;text-align:right}
+.voice-note{
+  display:flex;align-items:center;gap:12px;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:10px;
+}
+.voice-note.playing{border-color:var(--gold)}
+.voice-play{
+  width:46px;height:46px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,var(--accent-light),var(--accent) 72%);
+  color:var(--stamp-ink);box-shadow:0 3px 9px rgba(0,0,0,.3);
+}
+.voice-play .ic{width:22px;height:22px}
+.voice-main{flex:1;min-width:0}
+.voice-title{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:18px;line-height:1.2}
+.voice-when{font-family:'EB Garamond',serif;font-weight:400;font-size:13.5px;color:var(--ink-soft)}
+.voice-track{height:5px;border-radius:999px;background:rgba(160,125,70,.22);overflow:hidden;margin:7px 0 5px}
+.voice-progress{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#a97f3d,var(--gold));transition:width .2s linear}
+.voice-time{font-size:13.5px;color:var(--ink-soft)}
+.voice-remove{
+  display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;
+  font-size:12.5px;color:#9c2b2b;font-weight:600;padding:4px 2px;
+}
+body.dark .voice-remove{color:#e08a8a}
+.voice-audio{display:none}
+.bar-btn.recording{color:#c0392b;background:rgba(192,57,43,.12);animation:voicePulse 1.1s ease-in-out infinite}
+body.dark .bar-btn.recording{color:#e08a8a}
+.read-voices{margin:18px 0;text-align:left}
+/* mic joins photo + seal in the floating bar: keep moods usable on narrow phones */
+@media (max-width:430px){
+  .editor-bar{gap:6px;padding:7px 9px}
+  .mood-picker{gap:2px}
+  .mood-pick{width:36px;height:40px}
+  .bar-btn{width:38px;height:40px}
+  .bar-seal img{width:42px;height:42px}
+}
+
 .bar-seal img{width:46px;height:46px;display:block;filter:var(--seal-filter) drop-shadow(0 3px 8px rgba(0,0,0,.4))}
 
 /* plan editor */

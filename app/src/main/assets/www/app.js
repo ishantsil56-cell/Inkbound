@@ -7,7 +7,10 @@
    setReminder(enabled,hour,minute), exportPdf(), exportBackup(json),
    importBackup(), requestLocation(). Callbacks:
    window.onBackupImported(text), window.onBackupError(msg),
-   window.onNativeLocation(lat,lng), window.onLocationError(msg).
+   window.onNativeLocation(lat,lng), window.onLocationError(msg),
+   window.onMicPermissionDenied(msg). Voice notes live on entries as
+   voiceNotes: [{src (audio data URL), duration (seconds), created}],
+   stored and backed up exactly like photos.
    Every bridge call is guarded; in a plain browser we fall back to
    blob download / file input / navigator.geolocation. */
 
@@ -18,6 +21,8 @@ var WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Sat
 var CHAPTER_WORDS = ['One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve',
   'Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty'];
 var MAX_PHOTOS = 12;
+var MAX_VOICE_NOTES = 12;
+var MAX_VOICE_SECONDS = 300; /* 5 minutes per note; keeps localStorage sane */
 var BIN_DAYS = 30;
 var STATUSES = { dreaming: 'Dreaming', planning: 'Planning', ready: 'Ready', done: 'Done' };
 /* Drawn line icons (no emoji anywhere in the UI).
@@ -44,7 +49,11 @@ var ICON_PATHS = {
   calendar: '<rect x="3.5" y="5.5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/>',
   pencil: '<path d="M16.8 4.2a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5L16.8 4.2Z"/>',
   map: '<path d="M8.5 4 3 6v14l5.5-2 7 2 5.5-2V4l-5.5 2-7-2Z"/><path d="M8.5 4v14M15.5 6v14"/>',
-  x: '<path d="M6 6l12 12M18 6L6 18"/>'
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  mic: '<rect x="9" y="2.8" width="6" height="11.4" rx="3"/><path d="M5.2 11a6.8 6.8 0 0 0 13.6 0M12 17.8V21M8.5 21h7"/>',
+  play: '<path class="fill" d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10-6.8c.6-.4.6-1.4 0-1.8l-10-6.8C8.9 3.9 8 4.4 8 5.2Z"/>',
+  pause: '<path class="fill" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/>',
+  stop: '<rect class="fill" x="6.5" y="6.5" width="11" height="11" rx="1.6"/>'
 };
 function icon(name, cls) {
   return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' +
@@ -184,6 +193,14 @@ function normaliseEntry(e) {
     tags: Array.isArray(e.tags) ? e.tags : [], location: e.location || '',
     photos: Array.isArray(e.photos) ? e.photos.filter(function (p) { return p && p.src; })
       .map(function (p) { return { src: p.src, caption: p.caption || '' }; }) : [],
+    voiceNotes: Array.isArray(e.voiceNotes) ? e.voiceNotes.filter(function (v) { return v && v.src; })
+      .map(function (v) {
+        return {
+          src: v.src,
+          duration: typeof v.duration === 'number' && v.duration > 0 ? v.duration : 0,
+          created: v.created || e.created || Date.now()
+        };
+      }) : [],
     bookmark: !!e.bookmark, locked: !!e.locked,
     passHash: e.passHash || null, salt: e.salt || null,
     burnedAt: e.burnedAt || null,
@@ -224,7 +241,7 @@ function save() {
     }));
     return true;
   } catch (e) {
-    toast('Storage is full — export a backup, then remove some photos');
+    toast('Storage is full — export a backup, then remove some photos or voice notes');
     return false;
   }
 }
@@ -599,6 +616,8 @@ function entryCard(e) {
       '<span class="entry-title">' + esc(title) + '</span>' +
       '<span class="entry-preview">' + esc(preview || 'A quiet page…') + '</span>' +
       (e.location ? '<span class="entry-location">' + icon('pin','ic-sm') + ' ' + esc(e.location) + '</span>' : '') +
+      (e.voiceNotes.length ? '<span class="entry-location">' + icon('mic','ic-sm') + ' ' +
+        e.voiceNotes.length + (e.voiceNotes.length === 1 ? ' voice note' : ' voice notes') + '</span>' : '') +
       tags + thumbs +
     '</span>' +
     '<span class="mood-stamp' + (MOODS.indexOf(e.mood) % 2 ? ' gold' : '') + '">' + moodIcon(e.mood) + '</span>' +
@@ -831,6 +850,307 @@ function photoGridHTML(photos, kind) {
   }).join('');
 }
 
+
+/* ---------------- voice notes ----------------
+   Recorded with getUserMedia + MediaRecorder, stored on the entry
+   as {src: audio data URL, duration: seconds, created: timestamp} —
+   the same pattern as photos, so backup/restore carries them and
+   sealed pages keep them hidden until unlocked. */
+function fmtDuration(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + pad(s);
+}
+function voiceWhen(ts) {
+  if (!ts) return '';
+  var d = new Date(ts);
+  var h = d.getHours(), ampm = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + ' · ' +
+    h + ':' + pad(d.getMinutes()) + ' ' + ampm;
+}
+function voiceNotesHTML(notes, editable) {
+  return notes.map(function (v, i) {
+    return '<div class="voice-note" data-voice-note="' + i + '">' +
+      '<button type="button" class="voice-play" data-voice-play="' + i + '" ' +
+        'aria-label="Play voice note ' + (i + 1) + '">' + icon('play') + '</button>' +
+      '<div class="voice-main">' +
+        '<div class="voice-title">Voice note ' + (i + 1) +
+          (v.created ? ' <span class="voice-when">' + esc(voiceWhen(v.created)) + '</span>' : '') +
+        '</div>' +
+        '<div class="voice-track"><span class="voice-progress"></span></div>' +
+        '<div class="voice-time"><span data-voice-elapsed>0:00</span> / ' +
+          fmtDuration(v.duration) + '</div>' +
+      '</div>' +
+      (editable
+        ? '<button type="button" class="voice-remove" data-remove-voice="' + i + '" ' +
+            'aria-label="Remove voice note ' + (i + 1) + '">' + icon('trash','ic-sm') +
+            '<span>Remove</span></button>'
+        : '') +
+      '<audio class="voice-audio" preload="auto" src="' + esc(v.src) + '"></audio>' +
+      '</div>';
+  }).join('');
+}
+function stopAllVoicePlayback() {
+  document.querySelectorAll('audio.voice-audio').forEach(function (a) {
+    if (!a.paused) a.pause();
+  });
+}
+/* Wire play/pause + progress for every voice note inside container. */
+function wireVoiceNotes(container) {
+  if (!container) return;
+  container.querySelectorAll('[data-voice-note]').forEach(function (row) {
+    var btn = row.querySelector('[data-voice-play]');
+    var audio = row.querySelector('audio.voice-audio');
+    var elapsed = row.querySelector('[data-voice-elapsed]');
+    var progress = row.querySelector('.voice-progress');
+    if (!btn || !audio) return;
+    function draw() {
+      var playing = !audio.paused && !audio.ended;
+      btn.innerHTML = icon(playing ? 'pause' : 'play');
+      btn.setAttribute('aria-label', (playing ? 'Pause' : 'Play') + ' voice note');
+      row.classList.toggle('playing', playing);
+      if (elapsed) elapsed.textContent = fmtDuration(audio.currentTime || 0);
+      if (progress) {
+        var total = audio.duration && isFinite(audio.duration) ? audio.duration : 0;
+        progress.style.width = total ? Math.min(100, audio.currentTime / total * 100) + '%' : '0%';
+      }
+    }
+    var playAttempted = false;
+    btn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (audio.paused || audio.ended) {
+        playAttempted = true;
+        stopAllVoicePlayback();
+        if (audio.ended) audio.currentTime = 0;
+        var p = audio.play();
+        if (p && p.catch) p.catch(function () { toast('That voice note could not be played'); draw(); });
+      } else {
+        audio.pause();
+      }
+      draw();
+    });
+    audio.addEventListener('error', function () {
+      if (playAttempted) { playAttempted = false; toast('That voice note could not be played'); }
+      draw();
+    });
+    audio.addEventListener('play', draw);
+    audio.addEventListener('pause', draw);
+    audio.addEventListener('ended', draw);
+    audio.addEventListener('timeupdate', draw);
+    draw();
+  });
+}
+
+/* Recording state. One recording at a time, in the entry editor. */
+var voiceRec = null; /* {recorder, stream, chunks, startedAt, timer} */
+var voiceStarting = false; /* mic opening; blocks double-tap duplicate recorders */
+var voiceSaving = false; /* stop -> data URL conversion; blocks leaving mid-attach */
+function isRecordingVoice() { return !!voiceRec; }
+function isVoiceBusy() { return voiceStarting || voiceSaving; }
+function recordingElapsed() {
+  return voiceRec ? (Date.now() - voiceRec.startedAt) / 1000 : 0;
+}
+function updateRecordingUI() {
+  var label = fmtDuration(recordingElapsed());
+  document.querySelectorAll('[data-voice-rec-time]').forEach(function (el) {
+    el.textContent = label;
+  });
+  var barBtn = $('btn-voice-record');
+  if (barBtn) {
+    barBtn.classList.toggle('recording', isRecordingVoice());
+    barBtn.innerHTML = icon(isRecordingVoice() ? 'stop' : 'mic');
+    barBtn.setAttribute('aria-label', isRecordingVoice()
+      ? 'Stop recording voice note' : 'Record a voice note');
+  }
+}
+function renderEditorVoice() {
+  var box = $('editor-voice');
+  if (!box || !ed) return;
+  var html = '<div class="voice-head"><span class="voice-head-title">' +
+    icon('mic','ic-sm') + ' Voice notes</span>' +
+    (voiceStarting
+      ? '<button type="button" class="voice-record-btn" disabled>' +
+          icon('mic','ic-sm') + ' Opening microphone…</button>'
+      : isRecordingVoice()
+      ? '<button type="button" class="voice-record-btn recording" data-voice-toggle>' +
+          icon('stop','ic-sm') + ' Stop · <span data-voice-rec-time>' +
+          fmtDuration(recordingElapsed()) + '</span></button>'
+      : '<button type="button" class="voice-record-btn" data-voice-toggle>' +
+          icon('mic','ic-sm') + ' Record</button>') +
+    '</div>';
+  if (isRecordingVoice()) {
+    html += '<div class="voice-recording"><span class="voice-rec-dot"></span>' +
+      'Recording… <span data-voice-rec-time>' + fmtDuration(recordingElapsed()) + '</span>' +
+      '<span class="voice-rec-hint">Tap Stop to attach it to this page</span></div>';
+  }
+  if (ed.voiceNotes.length) html += voiceNotesHTML(ed.voiceNotes, true);
+  else if (!isRecordingVoice()) {
+    html += '<p class="voice-empty">Attach your voice to this page, like a photo. ' +
+      'Tap Record, speak, then Stop.</p>';
+  }
+  box.innerHTML = html;
+  var toggle = box.querySelector('[data-voice-toggle]');
+  if (toggle) toggle.addEventListener('click', toggleVoiceRecording);
+  wireVoiceNotes(box);
+  box.querySelectorAll('[data-remove-voice]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      stopAllVoicePlayback();
+      ed.voiceNotes.splice(+btn.dataset.removeVoice, 1);
+      renderEditorVoice();
+      queueSave();
+      toast('Voice note removed');
+    });
+  });
+  updateRecordingUI();
+}
+function toggleVoiceRecording() {
+  if (isRecordingVoice()) stopVoiceRecording();
+  else startVoiceRecording();
+}
+function startVoiceRecording() {
+  if (!ed || voiceStarting || voiceSaving) return;
+  if (ed.voiceNotes.length >= MAX_VOICE_NOTES) {
+    toast('A page holds at most ' + MAX_VOICE_NOTES + ' voice notes');
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+      typeof MediaRecorder === 'undefined') {
+    toast('Voice recording is not available in this app version — update Inkbound, then try again');
+    return;
+  }
+  stopAllVoicePlayback();
+  voiceStarting = true;
+  renderEditorVoice();
+  navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true }
+  }).then(function (stream) {
+    var mime = '';
+    var candidates = ['audio/webm;codecs=opus', 'audio/webm',
+      'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+    for (var i = 0; i < candidates.length; i++) {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[i])) {
+        mime = candidates[i]; break;
+      }
+    }
+    var recorder;
+    try {
+      recorder = new MediaRecorder(stream,
+        mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
+    } catch (e) {
+      try { recorder = new MediaRecorder(stream); }
+      catch (e2) {
+        voiceStarting = false;
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        toast('Voice recording could not start on this phone');
+        renderEditorVoice();
+        return;
+      }
+    }
+    var rec = {
+      recorder: recorder, stream: stream, chunks: [],
+      startedAt: Date.now(), timer: null
+    };
+    voiceRec = rec;
+    recorder.ondataavailable = function (ev) {
+      if (ev.data && ev.data.size) rec.chunks.push(ev.data);
+    };
+    recorder.onerror = function () {
+      toast('Recording stopped with an error — that note was not saved');
+      finishVoiceRecording(false);
+    };
+    recorder.onstop = function () { finishVoiceRecording(true); };
+    try {
+      recorder.start(250);
+    } catch (e) {
+      voiceRec = null;
+      voiceStarting = false;
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      toast('Voice recording could not start on this phone');
+      renderEditorVoice();
+      return;
+    }
+    rec.timer = setInterval(function () {
+      updateRecordingUI();
+      if (recordingElapsed() >= MAX_VOICE_SECONDS) {
+        toast('Voice note reached 5 minutes — saved to this page');
+        stopVoiceRecording();
+      }
+    }, 250);
+    voiceStarting = false;
+    renderEditorVoice();
+    var box = $('editor-voice');
+    if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }).catch(function (err) {
+    voiceStarting = false;
+    renderEditorVoice();
+    var name = err && err.name;
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      toast('Microphone permission denied — allow Microphone for Inkbound in ' +
+        'Android Settings, then tap Record again');
+    } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+      toast('No microphone was found on this phone');
+    } else {
+      toast('Microphone could not be opened — close other recording apps and try again');
+    }
+  });
+}
+function stopVoiceRecording() {
+  if (!voiceRec) return;
+  try {
+    if (voiceRec.recorder.state !== 'inactive') voiceRec.recorder.stop();
+    else finishVoiceRecording(true);
+  } catch (e) {
+    finishVoiceRecording(false);
+  }
+}
+function finishVoiceRecording(keep) {
+  var rec = voiceRec;
+  if (!rec) return;
+  voiceRec = null;
+  if (rec.timer) clearInterval(rec.timer);
+  rec.stream.getTracks().forEach(function (t) { t.stop(); });
+  var duration = Math.max(0, (Date.now() - rec.startedAt) / 1000);
+  updateRecordingUI();
+  if (!keep || !ed) { renderEditorVoice(); return; }
+  if (duration < 0.5 || !rec.chunks.length) {
+    toast('That recording was too short — nothing was attached');
+    renderEditorVoice();
+    return;
+  }
+  var type = (rec.recorder && rec.recorder.mimeType) ||
+    (rec.chunks[0] && rec.chunks[0].type) || 'audio/webm';
+  var blob = new Blob(rec.chunks, { type: type });
+  var targetEd = ed;
+  voiceSaving = true;
+  var reader = new FileReader();
+  reader.onerror = function () {
+    voiceSaving = false;
+    toast('That voice note could not be saved');
+    renderEditorVoice();
+  };
+  reader.onload = function () {
+    voiceSaving = false;
+    if (!targetEd) return;
+    targetEd.voiceNotes.push({
+      src: String(reader.result || ''),
+      duration: Math.round(duration * 10) / 10,
+      created: Date.now()
+    });
+    if (ed === targetEd) { renderEditorVoice(); queueSave(); }
+    toast('Voice note attached to this page');
+  };
+  try { reader.readAsDataURL(blob); }
+  catch (e) {
+    voiceSaving = false;
+    toast('That voice note could not be saved');
+    renderEditorVoice();
+  }
+}
+window.onMicPermissionDenied = function (msg) {
+  toast(msg || 'Microphone permission denied — allow Microphone for Inkbound in Android Settings, then tap Record again');
+};
+
 /* ---------------- location (bridge or browser) ---------------- */
 var pendingLocation = null; /* {resolve} while waiting on native */
 function requestCoords() {
@@ -871,7 +1191,7 @@ window.onLocationError = function (msg) {
 };
 
 /* ---------------- entry editor ---------------- */
-var ed = null; /* {id,date,mood,photos,bookmark,locked,passHash,salt} */
+var ed = null; /* {id,date,mood,photos,voiceNotes,bookmark,locked,passHash,salt} */
 var saveTimer = null;
 
 function openEditor(id, dateISO, prefillTitle) {
@@ -881,6 +1201,9 @@ function openEditor(id, dateISO, prefillTitle) {
     date: e ? e.date : (dateISO || todayISO()),
     mood: e ? e.mood : '🌙',
     photos: e ? e.photos.map(function (p) { return { src: p.src, caption: p.caption }; }) : [],
+    voiceNotes: e ? e.voiceNotes.map(function (v) {
+      return { src: v.src, duration: v.duration, created: v.created };
+    }) : [],
     bookmark: !!(e && e.bookmark),
     locked: !!(e && e.locked),
     passHash: e ? e.passHash : null,
@@ -897,6 +1220,7 @@ function openEditor(id, dateISO, prefillTitle) {
   $('save-state').textContent = ed.locked ? 'Sealed page' : '';
   renderMoodPicker();
   renderEditorPhotos();
+  renderEditorVoice();
   renderEditorChrome();
   updateWordCount();
   showScreen('screen-editor');
@@ -954,7 +1278,8 @@ function updateWordCount() {
   $('word-count').textContent = n + (n === 1 ? ' word' : ' words') + ' inked';
 }
 function editorHasContent() {
-  return !!($('editor-title').value.trim() || $('editor-text').value.trim() || ed.photos.length);
+  return !!($('editor-title').value.trim() || $('editor-text').value.trim() ||
+    ed.photos.length || ed.voiceNotes.length);
 }
 function queueSave() {
   if (!ed) return;
@@ -983,6 +1308,9 @@ function flushSave() {
   e.tags = parseTags($('editor-tags').value);
   e.mood = ed.mood;
   e.photos = ed.photos.map(function (p) { return { src: p.src, caption: p.caption }; });
+  e.voiceNotes = ed.voiceNotes.map(function (v) {
+    return { src: v.src, duration: v.duration, created: v.created };
+  });
   e.bookmark = ed.bookmark;
   e.locked = ed.locked;
   e.passHash = ed.passHash;
@@ -991,11 +1319,20 @@ function flushSave() {
   if (save()) $('save-state').textContent = ed.locked ? 'Saved · sealed' : 'Saved';
 }
 function closeEditor() {
+  if (isRecordingVoice()) {
+    toast('Stop the voice recording first, then leave the page');
+    return;
+  }
+  if (isVoiceBusy()) {
+    toast('One moment — your voice note is being attached');
+    return;
+  }
+  stopAllVoicePlayback();
   flushSave();
   if (ed && ed.id) {
     var e = entries.find(function (x) { return x.id === ed.id; });
     /* Drop a page that was opened but never written on. */
-    if (e && !e.title.trim() && !e.body.trim() && !e.photos.length && !e.locked && !e.bookmark) {
+    if (e && !e.title.trim() && !e.body.trim() && !e.photos.length && !e.voiceNotes.length && !e.locked && !e.bookmark) {
       entries = entries.filter(function (x) { return x.id !== ed.id; });
       save();
     }
@@ -1005,7 +1342,16 @@ function closeEditor() {
   showPage(currentPage === 'profile' || currentPage === 'expedition' ? 'entries' : currentPage);
 }
 function sealEntry() {
+  if (isRecordingVoice()) {
+    toast('Stop the voice recording first, then seal the page');
+    return;
+  }
+  if (isVoiceBusy()) {
+    toast('One moment — your voice note is being attached');
+    return;
+  }
   if (!editorHasContent()) { toast('Write something first, then seal it'); return; }
+  stopAllVoicePlayback();
   flushSave();
   toast('Sealed — saved to your diary');
   ed = null;
@@ -1013,6 +1359,14 @@ function sealEntry() {
   showPage('entries');
 }
 function burnEntry() {
+  if (isRecordingVoice()) {
+    toast('Stop the voice recording first');
+    return;
+  }
+  if (isVoiceBusy()) {
+    toast('One moment — your voice note is being attached');
+    return;
+  }
   if (!ed || !ed.id) { toast('Nothing to burn yet'); return; }
   confirmModal('Burn this page?',
     'The page moves to Burned Pages in your Profile, where it rests for 30 days before turning to ash. You can restore it until then.',
@@ -1283,10 +1637,12 @@ function openReading() {
   renderReadPage();
 }
 function exitReading() {
+  stopAllVoicePlayback();
   showScreen('screen-main');
   showPage('entries');
 }
 function renderReadPage() {
+  stopAllVoicePlayback();
   var e = readList[readIndex];
   if (!e) { exitReading(); return; }
   $('read-counter').textContent = 'Page ' + (readIndex + 1) + ' of ' + readList.length;
@@ -1308,6 +1664,11 @@ function renderReadPage() {
     var photos = e.photos.length
       ? '<div class="read-photos">' + photoFrameHTML(e.photos, {}) + '</div>'
       : '';
+    var voices = e.voiceNotes.length
+      ? '<div class="read-voices"><div class="voice-head"><span class="voice-head-title">' +
+          icon('mic','ic-sm') + ' Voice notes</span></div>' +
+          voiceNotesHTML(e.voiceNotes, false) + '</div>'
+      : '';
     var tags = e.tags.length
       ? '<div class="read-tags">' + e.tags.map(function (t) {
           return '<span class="tag-chip">#' + esc(t) + '</span>';
@@ -1319,8 +1680,9 @@ function renderReadPage() {
         (e.bookmark ? ' &nbsp;·&nbsp; Bookmarked' : '') + '</div>' +
       '<div class="read-title">' + esc(e.title && e.title.trim() ? e.title : 'Untitled page') + '</div>' +
       '<div class="read-body">' + esc(e.body || '') + '</div>' +
-      photos + tags;
+      photos + voices + tags;
     wirePhotoFrame($('read-page'), e.photos);
+    wireVoiceNotes($('read-page'));
   }
   $('read-page').scrollTop = 0;
 }
@@ -1978,7 +2340,8 @@ function renderBin() {
    Sealed pages: exported in full (including salt + hash, so the seal
    survives a restore) ONLY when the keeper enters that page's correct
    password during export. Otherwise the page travels redacted —
-   title "Sealed page", no content, no photos, no hash — and restores
+   title "Sealed page", no content, no photos, no voice notes, no
+   hash — and restores
    as a plain placeholder page. */
 function exportBackup() {
   var sealed = entries.filter(function (e) { return e.locked; });
@@ -2023,6 +2386,7 @@ function doExportBackup(approvedSealed) {
       copy.tags = [];
       copy.location = '';
       copy.photos = [];
+      copy.voiceNotes = [];
       copy.locked = false;
       copy.passHash = null;
       copy.salt = null;
@@ -2135,7 +2499,10 @@ function exportPdf() {
         '</h2><div class="p-season">' + season(d.getMonth()) + '</div></div>';
     }
     var meta = [moodLabel(e.mood), e.location || '',
-      e.tags.length ? e.tags.map(function (t) { return '#' + t; }).join(' ') : '']
+      e.tags.length ? e.tags.map(function (t) { return '#' + t; }).join(' ') : '',
+      e.voiceNotes.length ? e.voiceNotes.length +
+        (e.voiceNotes.length === 1 ? ' voice note kept in the app'
+                                   : ' voice notes kept in the app') : '']
       .filter(Boolean).join(' · ');
     html += '<div class="print-entry"><div class="p-date">' + esc(longDate(e.date)) + '</div>' +
       '<h3>' + esc(e.title && e.title.trim() ? e.title : 'Untitled page') + '</h3>' +
@@ -2205,6 +2572,7 @@ function wire() {
       queueSave();
     });
   });
+  $('btn-voice-record').addEventListener('click', toggleVoiceRecording);
   $('btn-bookmark').addEventListener('click', function () {
     ed.bookmark = !ed.bookmark;
     renderEditorChrome();
