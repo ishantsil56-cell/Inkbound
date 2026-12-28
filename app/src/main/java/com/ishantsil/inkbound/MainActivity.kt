@@ -20,12 +20,14 @@ import android.content.ContentValues
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebResourceRequest
 import android.webkit.WebViewClient
 import org.json.JSONObject
+import android.widget.Toast
 
 class MainActivity : Activity() {
 
@@ -34,6 +36,7 @@ class MainActivity : Activity() {
     private var pendingBackupJson: String? = null
     private var locationCallbackPending = false
     private var pendingCameraUri: Uri? = null
+    private var pendingMicPermissionRequest: PermissionRequest? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +61,10 @@ class MainActivity : Activity() {
         settings.builtInZoomControls = false
         settings.displayZoomControls = false
         settings.setSupportZoom(false)
+        // Voice notes play from a tap in the page; allow the audio
+        // element to start without an extra native gesture gate.
+        @Suppress("DEPRECATION")
+        settings.mediaPlaybackRequiresUserGesture = false
         // World Map corner loads tiles + place search over the network;
         // everything else works offline.
         @Suppress("DEPRECATION")
@@ -84,6 +91,41 @@ class MainActivity : Activity() {
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
+            // Voice notes: the page asks for the microphone through
+            // getUserMedia. Grant audio capture only, and only once
+            // the Android RECORD_AUDIO permission is granted; ask for
+            // it at runtime first if needed. Denial is reported back
+            // to the page (and a toast) — never silent.
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                if (request == null) return
+                val wantsAudio = request.resources?.contains(
+                    PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                ) == true
+                if (!wantsAudio) {
+                    request.deny()
+                    return
+                }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    pendingMicPermissionRequest?.deny()
+                    pendingMicPermissionRequest = request
+                    requestPermissions(
+                        arrayOf(Manifest.permission.RECORD_AUDIO),
+                        MIC_REQUEST
+                    )
+                }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest?) {
+                if (pendingMicPermissionRequest === request) {
+                    pendingMicPermissionRequest = null
+                }
+                super.onPermissionRequestCanceled(request)
+            }
+
             override fun onShowFileChooser(
                 webView: WebView?,
                 filePathCallback: ValueCallback<Array<Uri>>?,
@@ -251,6 +293,19 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == MIC_REQUEST) {
+            val pending = pendingMicPermissionRequest
+            pendingMicPermissionRequest = null
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+                pending?.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+            } else {
+                pending?.deny()
+                val msg = "Microphone permission denied — allow Microphone " +
+                    "for Inkbound in Android Settings, then tap Record again"
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                jsCallback("onMicPermissionDenied", msg)
+            }
+        }
         if (requestCode == LOCATION_REQUEST && locationCallbackPending) {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
                 fetchLocation()
@@ -478,5 +533,6 @@ class MainActivity : Activity() {
         private const val BACKUP_CREATE_REQUEST = 1003
         private const val BACKUP_OPEN_REQUEST = 1004
         private const val LOCATION_REQUEST = 1005
+        private const val MIC_REQUEST = 1006
     }
 }
